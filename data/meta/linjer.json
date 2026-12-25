@@ -1,0 +1,428 @@
+{
+"1": {
+"modus": "buss",
+"navn": "Glomma vest",
+"operator": "nobina",
+"ref": "OST:Line:1_1"
+},
+"10": {
+"modus": "buss",
+"navn": "Vikerkilen-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_10"
+},
+"101": {
+"modus": "buss",
+"navn": "Kongsten-Årum-Grålum-Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_101"
+},
+"102": {
+"modus": "buss",
+"navn": "Kråkerøy",
+"operator": "nobina",
+"ref": "OST:Line:1_102"
+},
+"103": {
+"modus": "buss",
+"navn": "Gressvik-Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_103"
+},
+"110": {
+"modus": "buss",
+"navn": "Trara-Leie-Lisleby",
+"operator": "nobina",
+"ref": "OST:Line:1_110"
+},
+"112": {
+"modus": "buss",
+"navn": "Fredrikstad-Tørkopp",
+"operator": "nobina",
+"ref": "OST:Line:1_112"
+},
+"113": {
+"modus": "buss",
+"navn": "Torsnes-Humlekjær-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_113"
+},
+"114": {
+"modus": "buss",
+"navn": "Saltnes-Tomb",
+"operator": "nobina",
+"ref": "OST:Line:1_114"
+},
+"115": {
+"modus": "buss",
+"navn": "Øyenkilen-Vikane",
+"operator": "nobina",
+"ref": "OST:Line:1_115"
+},
+"116": {
+"modus": "buss",
+"navn": "Skjærviken-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_116"
+},
+"117": {
+"modus": "buss",
+"navn": "Fredrikstad-Alshus",
+"operator": "nobina",
+"ref": "OST:Line:1_117"
+},
+"12": {
+"modus": "buss",
+"navn": "Sandbakken - Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_12"
+},
+"120": {
+"modus": "buss",
+"navn": "Lisleby - Trara",
+"operator": "nobina",
+"ref": "OST:Line:1_120"
+},
+"123": {
+"modus": "buss",
+"navn": "Humlekjær-Torsnes-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_123"
+},
+"13": {
+"modus": "buss",
+"navn": "Kalnes - Blessom",
+"operator": "nobina",
+"ref": "OST:Line:1_13"
+},
+"130": {
+"modus": "buss",
+"navn": "Kurland - Brevik",
+"operator": "nobina",
+"ref": "OST:Line:1_130"
+},
+"131": {
+"modus": "buss",
+"navn": "Sarpsborg-Kalaveien-Kvastebyen",
+"operator": "nobina",
+"ref": "OST:Line:1_131"
+},
+"132": {
+"modus": "buss",
+"navn": "Sarpsborg-Opstad",
+"operator": "nobina",
+"ref": "OST:Line:1_132"
+},
+"133": {
+"modus": "buss",
+"navn": "Borgen-Bede",
+"operator": "nobina",
+"ref": "OST:Line:1_133"
+},
+"134": {
+"modus": "buss",
+"navn": "Sarpsborg - Opsund",
+"operator": "nobina",
+"ref": "OST:Line:1_134"
+},
+"135": {
+"modus": "buss",
+"navn": "Råkil - Bakkeli",
+"operator": "nobina",
+"ref": "OST:Line:1_135"
+},
+"136": {
+"modus": "buss",
+"navn": "Alvimhaugen",
+"operator": "nobina",
+"ref": "OST:Line:1_136"
+},
+"137": {
+"modus": "buss",
+"navn": "Sarpsborg-Hannestad øst",
+"operator": "nobina",
+"ref": "OST:Line:1_137"
+},
+"138": {
+"modus": "buss",
+"navn": "Sarpsborg - Varteig",
+"operator": "nobina",
+"ref": "OST:Line:1_138"
+},
+"14": {
+"modus": "buss",
+"navn": "Rekustadåsen - Hevingen - Ise",
+"operator": "nobina",
+"ref": "OST:Line:1_14"
+},
+"142": {
+"modus": "buss",
+"navn": "Sarpsborg-Øvre Tune",
+"operator": "nobina",
+"ref": "OST:Line:1_142"
+},
+"143": {
+"modus": "buss",
+"navn": "Ullerøy",
+"operator": "nobina",
+"ref": "OST:Line:1_143"
+},
+"150": {
+"modus": "buss",
+"navn": "Grålum skole",
+"operator": "nobina",
+"ref": "OST:Line:1_150"
+},
+"151": {
+"modus": "buss",
+"navn": "Jelsnes skole",
+"operator": "nobina",
+"ref": "OST:Line:1_151"
+},
+"152": {
+"modus": "buss",
+"navn": "Kurland skole",
+"operator": "nobina",
+"ref": "OST:Line:1_152"
+},
+"153": {
+"modus": "buss",
+"navn": "Sarpsborgskolene",
+"operator": "nobina",
+"ref": "OST:Line:1_153"
+},
+"154": {
+"modus": "buss",
+"navn": "Varteig skole",
+"operator": "nobina",
+"ref": "OST:Line:1_154"
+},
+"155": {
+"modus": "buss",
+"navn": "Hafslund skole",
+"operator": "nobina",
+"ref": "OST:Line:1_155"
+},
+"156": {
+"modus": "buss",
+"navn": "Sandbakken skole",
+"operator": "nobina",
+"ref": "OST:Line:1_156"
+},
+"157": {
+"modus": "buss",
+"navn": "Hornnes Skole",
+"operator": "nobina",
+"ref": "OST:Line:1_157"
+},
+"158": {
+"modus": "buss",
+"navn": "Ullerøy skole",
+"operator": "nobina",
+"ref": "OST:Line:1_158"
+},
+"159": {
+"modus": "buss",
+"navn": "Karlshus skole",
+"operator": "nobina",
+"ref": "OST:Line:1_159"
+},
+"160": {
+"modus": "buss",
+"navn": "Råde ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_160"
+},
+"161": {
+"modus": "buss",
+"navn": "Spetalen skole",
+"operator": "nobina",
+"ref": "OST:Line:1_161"
+},
+"162": {
+"modus": "buss",
+"navn": "Greåker vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_162"
+},
+"163": {
+"modus": "buss",
+"navn": "Kalnes vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_163"
+},
+"164": {
+"modus": "buss",
+"navn": "Borg vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_164"
+},
+"165": {
+"modus": "buss",
+"navn": "Tomb vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_165"
+},
+"171": {
+"modus": "buss",
+"navn": "Kirkøy",
+"operator": "nobina",
+"ref": "OST:Line:1_171"
+},
+"172": {
+"modus": "buss",
+"navn": "Utgårdskilen-Bratte Bakke",
+"operator": "nobina",
+"ref": "OST:Line:1_172"
+},
+"178": {
+"modus": "buss",
+"navn": "Borge barneskole",
+"operator": "nobina",
+"ref": "OST:Line:1_178"
+},
+"179": {
+"modus": "buss",
+"navn": "Torsnes skole",
+"operator": "nobina",
+"ref": "OST:Line:1_179"
+},
+"180": {
+"modus": "buss",
+"navn": "Nylende skole",
+"operator": "nobina",
+"ref": "OST:Line:1_180"
+},
+"181": {
+"modus": "buss",
+"navn": "Rekustad skole",
+"operator": "nobina",
+"ref": "OST:Line:1_181"
+},
+"183": {
+"modus": "buss",
+"navn": "Hauge - Steinerskolen",
+"operator": "nobina",
+"ref": "OST:Line:1_183"
+},
+"184": {
+"modus": "buss",
+"navn": "Haugeåsen ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_184"
+},
+"185": {
+"modus": "buss",
+"navn": "Cicignon ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_185"
+},
+"186": {
+"modus": "buss",
+"navn": "Borge ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_186"
+},
+"187": {
+"modus": "buss",
+"navn": "Ambjørnrød-Kvernhuset skole",
+"operator": "nobina",
+"ref": "OST:Line:1_187"
+},
+"188": {
+"modus": "buss",
+"navn": "Gressvik ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_188"
+},
+"189": {
+"modus": "buss",
+"navn": "Rød skole",
+"operator": "nobina",
+"ref": "OST:Line:1_189"
+},
+"190": {
+"modus": "buss",
+"navn": "Slevik skole",
+"operator": "nobina",
+"ref": "OST:Line:1_190"
+},
+"191": {
+"modus": "buss",
+"navn": "Vestbygda ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_191"
+},
+"192": {
+"modus": "buss",
+"navn": "Manstad skole",
+"operator": "nobina",
+"ref": "OST:Line:1_192"
+},
+"194": {
+"modus": "buss",
+"navn": "Kråkerøy ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_194"
+},
+"195": {
+"modus": "buss",
+"navn": "Lunde skole",
+"operator": "nobina",
+"ref": "OST:Line:1_195"
+},
+"197": {
+"modus": "buss",
+"navn": "Hvaler-barne og ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_197"
+},
+"199": {
+"modus": "buss",
+"navn": "Fredrikstadskolene",
+"operator": "nobina",
+"ref": "OST:Line:1_199"
+},
+"2": {
+"modus": "buss",
+"navn": "Fredrikstad rv.22  Sarpsborg",
+"operator": "nobina",
+"ref": "OST:Line:1_2"
+},
+"4": {
+"modus": "buss",
+"navn": "Fredrikstad - Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_4"
+},
+"5": {
+"modus": "buss",
+"navn": "Langøya-Begby",
+"operator": "nobina",
+"ref": "OST:Line:1_5"
+},
+"600": {
+"modus": "buss",
+"navn": "Solli-Moss",
+"operator": "nobina",
+"ref": "OST:Line:1_600"
+},
+"633": {
+"modus": "buss",
+"navn": "Moss-Sarpsborg-Halden",
+"operator": "nobina",
+"ref": "OST:Line:1_633"
+},
+"7": {
+"modus": "buss",
+"navn": "Moum-Ambjørnrød",
+"operator": "nobina",
+"ref": "OST:Line:1_7"
+},
+"8": {
+"modus": "buss",
+"navn": "Øra-Rekustad",
+"operator": "nobina",
+"ref": "OST:Line:1_8"
+}
+}

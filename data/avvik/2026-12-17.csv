@@ -1,0 +1,2 @@
+journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
+OST:ServiceJourney:7_260325121471457_16|2026-12-17,2026-12-17,7,07:45,08:19,Ambjørnrød nord,Sarpsborgveien Moum,innstilt,34,34,2026-12-17T07:19,2026-12-17T07:20:55+01:00,2026-12-17T08:28:37+01:00,nobina
