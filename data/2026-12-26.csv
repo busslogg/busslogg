@@ -1,5 +1,6 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
 OST:ServiceJourney:4_260325121471366_801|2026-12-26,1555,2026-12-26,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-26T06:07:19+01:00,2026-12-26T06:56:09+01:00,156,240,98,06:45,nobina,buss
-OST:ServiceJourney:4_260325121471367_802|2026-12-26,1555,2026-12-26,4,07:15,Sykehuset Østfold Kalnes,Fredrikstad stasjon,2026-12-26T07:16:02+01:00,2026-12-26T07:21:05+01:00,81,81,11,07:50,nobina,buss
+OST:ServiceJourney:4_260325121471367_802|2026-12-26,1555,2026-12-26,4,07:15,Sykehuset Østfold Kalnes,Fredrikstad stasjon,2026-12-26T07:16:02+01:00,2026-12-26T07:36:06+01:00,114,133,41,07:50,nobina,buss
 OST:ServiceJourney:13_260325121470853_801|2026-12-26,1541,2026-12-26,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2026-12-26T06:27:01+01:00,2026-12-26T07:00:43+01:00,62,371,68,06:50,nobina,buss
-OST:ServiceJourney:13_260325121470854_802|2026-12-26,1541,2026-12-26,13,06:55,Sykehuset Østfold Kalnes,Sarpsborg-Blessom,2026-12-26T07:01:14+01:00,2026-12-26T07:21:05+01:00,122,176,40,07:18,nobina,buss
+OST:ServiceJourney:13_260325121470854_802|2026-12-26,1541,2026-12-26,13,06:55,Sykehuset Østfold Kalnes,Sarpsborg-Blessom,2026-12-26T07:01:14+01:00,2026-12-26T07:26:27+01:00,122,176,51,07:18,nobina,buss
+OST:ServiceJourney:13_260325121470855_803|2026-12-26,1541,2026-12-26,13,07:25,Blessom snuplass,Sarpsborg-Kalnes,2026-12-26T07:26:57+01:00,2026-12-26T07:36:06+01:00,160,160,19,07:50,nobina,buss
