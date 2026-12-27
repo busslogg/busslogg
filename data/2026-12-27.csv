@@ -1,4 +1,5 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
 OST:ServiceJourney:4_260325121471366_801|2026-12-27,1564,2026-12-27,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-27T06:10:35+01:00,2026-12-27T06:55:48+01:00,142,217,91,06:45,nobina,buss
+OST:ServiceJourney:4_260325121471367_802|2026-12-27,1564,2026-12-27,4,07:15,Sykehuset Østfold Kalnes,Fredrikstad stasjon,2026-12-27T07:15:46+01:00,2026-12-27T07:22:54+01:00,131,131,15,07:50,nobina,buss
 OST:ServiceJourney:13_260325121470853_801|2026-12-27,1539,2026-12-27,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2026-12-27T06:26:13+01:00,2026-12-27T06:57:49+01:00,-127,209,64,06:50,nobina,buss
-OST:ServiceJourney:13_260325121470854_802|2026-12-27,1539,2026-12-27,13,06:55,Sykehuset Østfold Kalnes,Sarpsborg-Blessom,2026-12-27T06:58:20+01:00,2026-12-27T07:07:27+01:00,0,180,19,07:18,nobina,buss
+OST:ServiceJourney:13_260325121470854_802|2026-12-27,1539,2026-12-27,13,06:55,Sykehuset Østfold Kalnes,Sarpsborg-Blessom,2026-12-27T06:58:20+01:00,2026-12-27T07:22:54+01:00,43,180,49,07:18,nobina,buss
