@@ -1,4 +1,9 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
-OST:ServiceJourney:7_260325121471461_2|2026-12-28,1538,2026-12-28,7,05:00,Ambjørnrød nord,Fredrikstad-Moum,2026-12-28T04:58:50+01:00,2026-12-28T05:06:31+01:00,43,91,16,05:34,nobina,buss
-OST:ServiceJourney:114_260325121471664_1|2026-12-28,1655,2026-12-28,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-28T04:31:06+01:00,2026-12-28T05:06:31+01:00,50,86,71,05:18,nobina,buss
-OST:ServiceJourney:131_260325121472612_1|2026-12-28,1566,2026-12-28,131,05:05,Sarpsborg bussterminal,Kvastebyen,2026-12-28T05:06:00+01:00,2026-12-28T05:06:31+01:00,33,33,2,05:33,nobina,buss
+OST:ServiceJourney:4_260325121471293_2|2026-12-28,1541,2026-12-28,4,05:15,Sykehuset Østfold Kalnes,Fredrikstad stasjon,2026-12-28T05:12:11+01:00,2026-12-28T05:21:57+01:00,105,105,20,05:50,nobina,buss
+OST:ServiceJourney:4_260325121471282_1|2026-12-28,1594,2026-12-28,4,05:10,Fredrikstad stasjon,Kalnes,2026-12-28T05:12:41+01:00,2026-12-28T05:21:57+01:00,103,224,19,05:45,nobina,buss
+OST:ServiceJourney:5_260325121475909_1|2026-12-28,1544,2026-12-28,5,05:20,Moenfeltet,Fredrikstad-Langøya,2026-12-28T05:20:55+01:00,2026-12-28T05:21:57+01:00,47,47,3,05:47,nobina,buss
+OST:ServiceJourney:7_260325121471461_2|2026-12-28,1538,2026-12-28,7,05:00,Ambjørnrød nord,Fredrikstad-Moum,2026-12-28T04:58:50+01:00,2026-12-28T05:21:57+01:00,34,91,46,05:34,nobina,buss
+OST:ServiceJourney:10_260325121470627_1|2026-12-28,1576,2026-12-28,10,05:10,Fredrikstad bussterminal,Vikerkilen,2026-12-28T05:10:38+01:00,2026-12-28T05:21:57+01:00,38,113,23,05:27,nobina,buss
+OST:ServiceJourney:112_260325121472023_1|2026-12-28,1540,2026-12-28,112,05:15,Fredrikstad bussterminal,Tørkopp,2026-12-28T05:16:48+01:00,2026-12-28T05:21:57+01:00,146,146,11,05:34,nobina,buss
+OST:ServiceJourney:114_260325121471664_1|2026-12-28,1655,2026-12-28,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-28T04:31:06+01:00,2026-12-28T05:21:57+01:00,-175,86,101,05:18,nobina,buss
+OST:ServiceJourney:131_260325121472612_1|2026-12-28,1566,2026-12-28,131,05:05,Sarpsborg bussterminal,Kvastebyen,2026-12-28T05:06:00+01:00,2026-12-28T05:21:57+01:00,204,291,32,05:33,nobina,buss
