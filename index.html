@@ -249,6 +249,8 @@ header{position:sticky}
 .olinje{position:relative;height:28px;border-radius:6px;background:var(--bg);overflow:hidden}.olinje i{position:absolute;top:0;bottom:0;background:var(--aksent);color:var(--card);font:700 13px/28px inherit;font-style:normal;line-height:28px;font-size:13px;font-weight:700;text-align:center;border-radius:6px;overflow:hidden;white-space:nowrap}.olinje u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
 .oakse{position:relative;height:16px;font-size:12px;color:var(--mut)}.oakse span{position:absolute;transform:translateX(-50%)}
 .settned{font-size:13px;color:var(--mut);margin-top:4px}.sett h4{margin:12px 0 4px;font-size:15px}
+.bnokkel{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.bstolper{display:flex;align-items:flex-end;gap:4px;height:170px;margin-top:8px}
+.bstolper div{flex:1;max-width:56px;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.bstolper i{display:block;background:var(--aksent);border-radius:4px 4px 0 0;min-height:2px}.bstolper .man i{opacity:.45}.bstolper span{white-space:nowrap;overflow:hidden}
 </style>
 </head>
 <body>
@@ -283,6 +285,7 @@ header{position:sticky}
   <a href="#lading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z"/></svg><b>Lading</b><span>Pauser midt på dagen – når og hvor lenge elbussene lader</span></a>
   <a href="#vaer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.4 11a4 4 0 0 1-.9 8z"/></svg><b>Vær</b><span>Gir snø, regn og kulde flere forsinkelser? Også per busstype</span></a>
   <a href="#logg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><b>Logg</b><span>Alle registrerte turer dag for dag, med CSV</span></a>
+  <a href="#besok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><b>Besøk</b><span>Hvor mange ganger siden er åpnet per dag</span></a>
   <a href="#drift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg><b>Drift</b><span>Lagringsplass, automatisk opprydding og status</span></a>
   <a href="#om"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><b>Om og kilder</b><span>Hvor dataene kommer fra, lisenser og kontakt</span></a>
   <a href="#" id="visvelkommen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg><b>Hjelp</b><span>Hva betyr fargene, og hvordan bruker jeg siden?</span></a>
@@ -475,6 +478,19 @@ header{position:sticky}
   <p class="mut" id="vkilde"></p>
 </section>
 
+<section id="s-besok">
+  <div class="kort">
+    <div class="onokkel bnokkel" id="bs_btall"></div>
+    <div class="bstolper" id="bs_bgraf" role="img" aria-label="Besøk per dag"></div>
+    <p class="mut" id="bs_bmerk"></p>
+  </div>
+  <div class="kort"><h3>Per dag</h3><div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Besøk</th></tr></thead><tbody id="bs_btabell"></tbody></table></div></div>
+  <div class="kort"><h3>Slik telles det</h3>
+    <p>Hver gang noen åpner Busslogg, telles det som ett besøk. Bytter du side inne i Busslogg eller laster siden på nytt, telles det ikke en gang til. Samme person som kommer tilbake senere, telles igjen, så tallet er besøk og ikke antall personer.</p>
+    <label><input type="checkbox" id="bs_bikke"> Ikke tell besøk fra denne enheten</label>
+  </div>
+</section>
+
 <section id="s-drift">
   <div class="kort" id="dstatus"></div>
   <div class="kort"><h3>Størrelse over tid</h3><div id="dgraf"></div></div>
@@ -516,6 +532,7 @@ header{position:sticky}
   <div class="kort">
     <h3>Programvare og tjenester</h3>
     <p>Kartene bruker <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> (BSD 2-Clause-lisens). Varsler sendes med <a href="https://ntfy.sh/" target="_blank" rel="noopener">ntfy</a>. Siden ligger på GitHub Pages.</p>
+    <p>Besøk telles med <a href="https://v2.jasoncameron.dev/abacus/" target="_blank" rel="noopener">Abacus</a>. Det sendes bare et «pluss én» for dagen, uten informasjonskapsler eller opplysninger om hvem du er. Som alle nettsteder får tjenesten IP-adressen din når nettleseren kobler til. Du kan slå av tellingen under <a href="#besok">Besøk</a>.</p>
   </div>
   <div class="kort">
     <h3>Feil i dataene</h3>
@@ -1573,9 +1590,29 @@ async function visDrift(){
   else $('dgraf').innerHTML='<p class="mut">Grafen kommer når størrelsen er målt et par dager.</p>';
   $('dabonner').innerHTML=vRad('drift','Driftsvarsler','Varsel når repoet nærmer seg grensen')}
 
+// --- Besøk: teller ett besøk når siden åpnes utenfra (ikke ved ny lasting eller bytte av side) ---
+const BESOK='https://abacus.jasoncameron.dev/',BNOKKEL='busslogg-ostfold/besok-',osloDag=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'});
+let BTELT=null;
+(()=>{try{const n=performance.getEntriesByType('navigation')[0];
+  if(!location.hostname.endsWith('.github.io')||navigator.webdriver||LS.get('ikketell',false)||(n&&n.type!=='navigate')||document.referrer.startsWith(location.origin))return;
+  BTELT=fetch(BESOK+'hit/'+BNOKKEL+osloDag(),{credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}catch(e){}})();
+async function visBesok(){
+  $('bs_bikke').checked=LS.get('ikketell',false);$('bs_bikke').onchange=()=>LS.set('ikketell',$('bs_bikke').checked);
+  let dager=[];try{dager=(await hentJson('web/besok.json')).dager||[]}catch(e){}
+  const m=new Map(dager.map(([d,n,k])=>[d,{n,k}])),naa=osloDag();let live=true;await BTELT;
+  try{const r=await fetch(BESOK+'get/'+BNOKKEL+naa,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+    if(r.ok){const n=(await r.json()).value;if(!m.has(naa)||n>m.get(naa).n)m.set(naa,{n,k:'teller'})}else if(r.status===404){if(!m.has(naa))m.set(naa,{n:0,k:'teller'})}else live=false}catch(e){live=false}
+  const rader=[...m].map(([d,x])=>({d,...x})).sort((a,b)=>a.d<b.d?-1:1),tall=n=>n==null?'–':n.toLocaleString('no-NO');
+  const for_=i=>{const x=new Date(naa+'T12:00');x.setDate(x.getDate()-i);return dagStr(x)},sum=l=>l.reduce((a,r)=>a+r.n,0),uke=for_(6);
+  $('bs_btall').innerHTML=[[m.get(naa)?.n,'i dag'],[m.get(for_(1))?.n,'i går'],[sum(rader.filter(r=>r.d>=uke)),'siste 7 dager'],[sum(rader),'totalt']].map(([n,t])=>`<div><b>${tall(n)}</b><span>${t}</span></div>`).join('');
+  const siste=rader.slice(-14),maks=Math.max(1,...siste.map(r=>r.n)),dt=d=>{const[,mm,dd]=d.split('-');return `${+dd}.${+mm}.`};
+  $('bs_bgraf').innerHTML=siste.map(r=>`<div class="${r.k==='manuell'?'man':''}"><b>${tall(r.n)}</b><i style="height:${Math.round(125*r.n/maks)}px"></i><span>${dt(r.d)}</span></div>`).join('');
+  $('bs_bmerk').textContent=(live?'':'Får ikke kontakt med telleren akkurat nå, så dagens tall kan mangle. ')+(rader.some(r=>r.k==='manuell')?'Lyse stolper er tall lagt inn for hånd fra før telleren startet.':'');
+  $('bs_btabell').innerHTML=rader.slice().reverse().map(r=>`<tr><td>${new Date(r.d+'T12:00').toLocaleDateString('no-NO',{weekday:'long',day:'numeric',month:'long'})}${r.k==='manuell'?' <span class="mut">(lagt inn for hånd)</span>':''}</td><td class="n">${tall(r.n)}</td></tr>`).join('')}
+
 const VIS={live:visLive,kart:visKart,avganger:visAvganger,omlop:visOmlop,stat:visStat,punkt:visPunkt,avvik:visAvvik,buss:visBuss,logg:visLogg,uke:visUke,flate:visFlate,varsler:visVarsler,
-  holdeplass:visHoldeplass,lading:visLading,strekning:visStrekning,vaer:visVaer,drift:visDrift,om:()=>{}};
-const UNDER_MER=['omlop','stat','punkt','logg','uke','flate','varsler','holdeplass','lading','strekning','vaer','drift','om'];
+  holdeplass:visHoldeplass,lading:visLading,strekning:visStrekning,vaer:visVaer,drift:visDrift,besok:visBesok,om:()=>{}};
+const UNDER_MER=['omlop','stat','punkt','logg','uke','flate','varsler','holdeplass','lading','strekning','vaer','drift','besok','om'];
 function aktiv(){if(bussNr())return'buss';if(/^#linje-/.test(location.hash))return'avganger';if(/^#holdeplass-/.test(location.hash))return'holdeplass';const h=(location.hash||'#live').slice(1);return h in VIS&&h!=='buss'?h:'live'}
 let lastTeller=0;
 function laster(paa){lastTeller+=paa?1:-1;$('laster').classList.toggle('paa',lastTeller>0)}

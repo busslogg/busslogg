@@ -24,6 +24,7 @@ for i in 1 2 3 4 5 6; do
   python3 rens.py || echo "::warning::rens.py feilet"   # sletter data om andre selskaper enn Nobina
   python3 vedlikehold.py || echo "::warning::vedlikehold.py feilet"
   python3 bygg.py || echo "::warning::bygg.py feilet – lagrer data uten å oppdatere nettsiden"
+  python3 besok.py || echo "::warning::besok.py feilet"
   git add data web
   if git diff --cached --quiet; then echo "Ingenting nytt å lagre"; exit 0; fi
   git commit -q -m "$MELDING"
