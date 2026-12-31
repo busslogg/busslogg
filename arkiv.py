@@ -31,7 +31,8 @@ STOPPSTAT = UT.parent / "stopp"                 # passeringer og forsinkelse per
 STOPPFIL = UT.parent / "meta" / "stopp.json"  # quay -> [navn, lat, lon]
 JP_URL = "https://api.entur.io/journey-planner/v3/graphql"
 S_FELT = ["linje", "fra", "til", "periode", "dagtype", "n", "sum_tapt", "sum_plan", "n_sent"]
-ST_FELT = ["quay", "linje", "periode", "anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt"]
+ST_FELT = ["quay", "linje", "periode", "anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt", "n_begge", "n_stoppet"]
+STOPPET_SEK = 18   # tiden mellom ankomst og avgang er enten ca. 5 s (kjørte forbi) eller ca. 27 s (stoppet), nesten aldri 17–20 s
 STOPP_KOLONNER = ["stopPointRef", "stopPointId", "quayRef", "quayId", "stopId", "stop_point_ref"]
 FELT = ["journey_key", "dato", "linje", "retning", "avgang_plan", "avgang_faktisk", "ankomst_plan",
         "ankomst_faktisk", "avgang_forsinkelse", "ankomst_forsinkelse", "maks_forsinkelse",
@@ -168,7 +169,8 @@ def strekninger(rader, kol, samle):
 
 def stoppstatistikk(rader, kol, samle):
     """Teller hver holdeplass i turen i samle[(quay, linje, periode)]: anløp, målte passeringer, sum forsinkelse (s),
-    over 3 min for sent, målte avganger, avganger over 1 min før tiden og innstilte anløp."""
+    over 3 min for sent, målte avganger, avganger over 1 min før tiden, innstilte anløp, passeringer med
+    både ankomst og avgang målt, og hvor mange av dem der bussen stoppet (ikke bare kjørte forbi)."""
     rader = sorted(rader, key=lambda r: int(r["sequenceNr"] or 0))
     f = rader[0]
     m = re.search(r"ServiceJourney:([^_]+)_", f["serviceJourneyId"])
@@ -179,13 +181,16 @@ def stoppstatistikk(rader, kol, samle):
         if not r.get(kol) or not plan:
             continue
         k = (r[kol].replace("NSR:Quay:", ""), linje, PERIODER.index(periode(lokal_dt(plan))))
-        x = samle.setdefault(k, [0] * 7)
+        x = samle.setdefault(k, [0] * 9)
         if tur_innstilt or r["stopCancellation"] == "true":
             x[6] += 1
             continue
         x[0] += 1
         if r["estimated"] == "true":                   # aldri målt, bare et anslag
             continue
+        opphold = sek(tid(r["departureTime"]), tid(r["arrivalTime"]))
+        if opphold is not None and 0 <= opphold < 3300 and 0 < i < len(rader) - 1:
+            x[7] += 1; x[8] += opphold >= STOPPET_SEK
         avg = sek(tid(r["departureTime"]), tid(r["aimedDepartureTime"])) if i < len(rader) - 1 else None
         d = avg if avg is not None else sek(tid(r["arrivalTime"]), tid(r["aimedArrivalTime"]))
         if d is None or abs(d) >= 3300:                # ukjent, eller forskjøvet en hel time i Enturs data
@@ -295,6 +300,15 @@ def oppdater_stopp():
     print(f"stopp: {len(kjent)} kjente, {len(mangler)} manglet")
 
 
+def stopp_ferdig(dato):
+    """Holdeplassfilen for dagen finnes og har alle kolonnene."""
+    try:
+        with (STOPPSTAT / f"{dato}.csv").open(encoding="utf-8") as fh:
+            return fh.readline().strip().split(",") == ST_FELT
+    except OSError:
+        return False
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--dager", type=int, default=62)
@@ -311,7 +325,7 @@ def main():
         har_sum = (UT / f"{dato}.csv").exists()
         har_str = (STREKNING / f"{dato}.csv").exists()
         ferdig = har_sum and not paa_nytt and (har_str or not a.strekning)
-        if ferdig and (STOPPSTAT / f"{dato}.csv").exists():
+        if ferdig and stopp_ferdig(dato):
             continue
         try:
             antall = behandle(dato, bare_stopp=ferdig)

@@ -580,9 +580,10 @@ def bygg_stopp(i_dag):
             q = stopp.get("NSR:Quay:" + r["quay"])
             if not q or not q[3] or r["linje"] in UTELATTE_LINJER:
                 continue
-            s = S.setdefault(q[3], {"navn": Counter(), "pos": q[1:3], "per": defaultdict(lambda: [0] * 7),
-                                    "linjer": defaultdict(lambda: [0] * 7)})
-            tall_ = [int(r[k]) for k in ("anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt")]
+            s = S.setdefault(q[3], {"navn": Counter(), "pos": q[1:3], "per": defaultdict(lambda: [0] * 9),
+                                    "linjer": defaultdict(lambda: [0] * 9)})
+            tall_ = [int(r.get(k) or 0) for k in ("anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt",
+                                                  "n_begge", "n_stoppet")]
             s["navn"][q[0]] += tall_[0]
             for x in (s["per"][(helg, int(r["periode"]))], s["linjer"][(r["linje"], helg)]):
                 for i, v in enumerate(tall_):

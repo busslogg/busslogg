@@ -438,7 +438,7 @@ header{position:sticky}
   <div id="hpalle" style="display:none">
     <div class="kort"><h2>Holdeplassene samlet</h2><p class="mut" id="hsinfo"></p><div class="onokkel bnokkel" id="hstall"></div></div>
     <div class="kort">
-      <div class="verktoy"><select id="hssort" aria-label="Sorter etter"><option value="trafikk">Mest trafikk</option><option value="fors">Mest forsinket</option><option value="tidlig">Går oftest for tidlig</option><option value="inn">Flest innstilte</option><option value="rute">Best i rute</option></select><select id="hsdag" aria-label="Dager"><option value="">Alle dager</option><option value="0">Hverdager</option><option value="1">Helg</option></select><select id="hslinje" aria-label="Linje"></select></div>
+      <div class="verktoy"><select id="hssort" aria-label="Sorter etter"><option value="trafikk">Mest trafikk</option><option value="stopper">Stopper oftest</option><option value="forbi">Kjøres oftest forbi</option><option value="fors">Mest forsinket</option><option value="tidlig">Går oftest for tidlig</option><option value="inn">Flest innstilte</option><option value="rute">Best i rute</option></select><select id="hsdag" aria-label="Dager"><option value="">Alle dager</option><option value="0">Hverdager</option><option value="1">Helg</option></select><select id="hslinje" aria-label="Linje"></select></div>
       <p class="mut" id="hsforkl"></p>
       <div class="scroll"><table><thead><tr><th>Holdeplass</th><th class="n" id="hskol"></th></tr></thead><tbody id="hsliste"></tbody></table></div>
       <button class="flere" id="hsflere" type="button"></button>
@@ -1411,11 +1411,11 @@ async function visHoldeplass(){
   if(HP.id!==id){HP={id,tid:0,data:null};visHp=20;$('hptavle').innerHTML='<p class="mut">Henter avganger …</p>'}
   await hpOppdater(true);if(hpId()===id)visHpStat(id)}
 // Statistikk per holdeplass: web/stopp.json (bygg.py, siste 30 dager i Enturs arkiv).
-// Tallrekkene: anløp, målte, sum forsinkelse (s), over 3 min sent, målte avganger, over 1 min for tidlig, innstilte
+// Tallrekkene: anløp, målte, sum forsinkelse (s), over 3 min sent, målte avganger, over 1 min for tidlig, innstilte, målt både inn og ut, av dem stoppet
 let HS=null,hsN=15;
 const hsData=async()=>HS=await hentJson('web/stopp.json',600000);
-const hsSum=r=>r.reduce((a,x)=>a.map((v,i)=>v+x[i+2]),[0,0,0,0,0,0,0]);
-const hsTall=(x,d)=>({perDag:d?x[0]/d:0,snitt:x[1]?x[2]/x[1]/60:null,sent:x[1]?100*x[3]/x[1]:null,tidlig:x[4]?100*x[5]/x[4]:null,inn:x[0]+x[6]?100*x[6]/(x[0]+x[6]):null,n:x[1]});
+const hsSum=r=>r.reduce((a,x)=>a.map((v,i)=>v+(x[i+2]||0)),[0,0,0,0,0,0,0,0,0]);
+const hsTall=(x,d)=>({perDag:d?x[0]/d:0,snitt:x[1]?x[2]/x[1]/60:null,sent:x[1]?100*x[3]/x[1]:null,tidlig:x[4]?100*x[5]/x[4]:null,inn:x[0]+x[6]?100*x[6]/(x[0]+x[6]):null,n:x[1],stopp:x[7]?100*x[8]/x[7]:null,ns:x[7]});
 const hsF=(v,d=1)=>v==null?'–':v.toLocaleString('no-NO',{maximumFractionDigits:d,minimumFractionDigits:v&&v<10?d:0});
 const hsMin=v=>v==null?'–':(v>=.05?'+':'')+hsF(Math.abs(v)<.05?0:v)+' min',hsPst=v=>v==null?'–':hsF(v)+' %';
 const hsAnt=v=>hsF(v,v<10?1:0),hsDato=d=>new Date(d+'T12:00').toLocaleDateString('no-NO',{day:'numeric',month:'long'});
@@ -1429,11 +1429,14 @@ async function visHpStat(id){
   const per=PERNAVN.map((n,p)=>[n,hsTall(hsSum(s[4].filter(r=>r[1]===p)),tot)]).filter(([,t])=>t.n>=10),mx=Math.max(1,...per.map(([,t])=>t.snitt));
   const L={};for(const r of s[5])(L[r[0]]??=[]).push(r);const lin=Object.entries(L).map(([l,r])=>[l,hsTall(hsSum(r),tot)]).filter(([,t])=>t.perDag).sort((a,b)=>b[1].perDag-a[1].perDag);
   el.innerHTML=`<h3>Statistikk for ${esc(s[1])}</h3><p class="mut">Nobina-busser ${hsDato(d.fra)}–${hsDato(d.til)}.</p>
-    <div class="onokkel bnokkel">${[[d.dager[0]?hsAnt(hv[0]/d.dager[0]):'–','stopp per hverdag'],[d.dager[1]?hsAnt(he[0]/d.dager[1]):'–','stopp per helgedag'],[hsMin(x.snitt),'forsinket i snitt'],[hsPst(x.sent),'over 3 min sent'],[hsPst(x.tidlig),'gikk over 1 min for tidlig'],[hsPst(x.inn),'innstilt']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`
+    <div class="onokkel bnokkel">${[[d.dager[0]?hsAnt(hv[0]/d.dager[0]):'–','passeringer per hverdag'],[d.dager[1]?hsAnt(he[0]/d.dager[1]):'–','passeringer per helgedag'],...(x.stopp==null?[]:[[hsPst(x.stopp),'stoppet'],[hsPst(100-x.stopp),'kjørte forbi']]),[hsMin(x.snitt),'forsinket i snitt'],[hsPst(x.sent),'over 3 min sent'],[hsPst(x.tidlig),'gikk over 1 min for tidlig'],[hsPst(x.inn),'innstilt']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`
     +(per.length>1?`<h3>Forsinkelse gjennom dagen</h3><div class="hpper">${per.map(([n,t])=>`<span>${n}</span><i style="width:${Math.max(1,100*Math.max(0,t.snitt)/mx)}%"></i><span>${hsMin(t.snitt)}</span>`).join('')}</div>`:'')
-    +`<h3>Per linje</h3><div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Stopp per dag</th><th class="n">Snitt</th><th class="n">Over 3 min</th></tr></thead><tbody>${lin.map(([l,t])=>`<tr><td>${lnr(l)}</td><td class="n">${hsAnt(t.perDag)}</td><td class="n">${hsMin(t.snitt)}</td><td class="n">${hsPst(t.sent)}</td></tr>`).join('')}</tbody></table></div>`;
+    +(per.some(([,t])=>t.stopp!=null)?`<h3>Hvor ofte bussen stopper</h3><div class="hpper">${per.map(([n,t])=>`<span>${n}</span><i style="width:${Math.max(1,t.stopp||0)}%"></i><span>${hsPst(t.stopp)}</span>`).join('')}</div>`:'')
+    +`<h3>Per linje</h3><div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Per dag</th><th class="n">Stoppet</th><th class="n">Snitt</th><th class="n">Over 3 min</th></tr></thead><tbody>${lin.map(([l,t])=>`<tr><td>${lnr(l)}</td><td class="n">${hsAnt(t.perDag)}</td><td class="n">${hsPst(t.stopp)}</td><td class="n">${hsMin(t.snitt)}</td><td class="n">${hsPst(t.sent)}</td></tr>`).join('')}</tbody></table></div>`;
   el.style.display=''}
-const HSVALG={trafikk:['Per dag',t=>t.perDag,t=>hsAnt(t.perDag),'Planlagte stopp per dag, alle plattformer og retninger samlet. På en endeholdeplass teller en buss to ganger: når den kommer og når den kjører ut igjen.'],
+const HSVALG={trafikk:['Per dag',t=>t.perDag,t=>hsAnt(t.perDag),'Hvor mange ganger en buss er innom per dag, enten den stopper eller kjører forbi, alle plattformer og retninger samlet. På en endeholdeplass teller en buss to ganger: når den kommer og når den kjører ut igjen.'],
+  stopper:['Stoppet',t=>t.stopp,t=>hsPst(t.stopp),'Hvor ofte bussen stoppet på holdeplassen i stedet for å kjøre forbi.'],
+  forbi:['Kjørte forbi',t=>t.stopp==null?null:100-t.stopp,t=>hsPst(100-t.stopp),'Hvor ofte bussen kjørte forbi uten å stoppe.'],
   fors:['Snitt',t=>t.snitt,t=>hsMin(t.snitt),'Hvor mye bussene i snitt er etter ruten når de når holdeplassen.'],
   tidlig:['For tidlig',t=>t.tidlig,t=>hsPst(t.tidlig),'Andel avganger mer enn 1 minutt før rutetiden. Da kan du miste bussen selv om du er der i tide.'],
   inn:['Innstilt',t=>t.inn,t=>hsPst(t.inn),'Andel planlagte stopp som ble innstilt.'],
@@ -1442,15 +1445,15 @@ async function visHpAlle(){
   let d;try{d=await hsData()}catch(e){$('hsinfo').textContent='Statistikken lages ved neste arkivhenting fra Entur.';$('hstall').innerHTML='';$('hsliste').innerHTML='';$('hsflere').style.display='none';return}
   const alle=hsSum(d.stopp.flatMap(s=>s[4])),t=hsTall(alle,d.dager[0]+d.dager[1]);
   $('hsinfo').textContent=`Nobina-busser ${hsDato(d.fra)}–${hsDato(d.til)}, fra Enturs arkiv.`;
-  $('hstall').innerHTML=[[hsAnt(d.stopp.length),'holdeplasser'],[hsAnt(t.perDag),'stopp per dag'],[hsMin(t.snitt),'forsinket i snitt'],[hsPst(t.sent),'over 3 min sent'],[hsPst(t.tidlig),'gikk over 1 min for tidlig']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('hstall').innerHTML=[[hsAnt(d.stopp.length),'holdeplasser'],[hsAnt(t.perDag),'passeringer per dag'],...(t.stopp==null?[]:[[hsPst(t.stopp),'stoppet, resten kjørte forbi']]),[hsMin(t.snitt),'forsinket i snitt'],[hsPst(t.sent),'over 3 min sent'],[hsPst(t.tidlig),'gikk over 1 min for tidlig']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
   const sl=$('hslinje'),v=sl.value;sl.innerHTML='<option value="">Alle linjer</option>'+[...new Set(d.stopp.flatMap(s=>s[5].map(r=>r[0])))].sort(sortLinje).map(l=>`<option value="${esc(l)}">Linje ${esc(visL(l))}</option>`).join('');sl.value=v;
   for(const i of['hssort','hsdag','hslinje'])$(i).onchange=()=>{hsN=15;hsTegn()};$('hsflere').onclick=()=>{hsN+=25;hsTegn()};hsTegn()}
 function hsTegn(){
   const d=HS,v=$('hssort').value,dag=$('hsdag').value,l=$('hslinje').value,[kol,verdi,vis,fork]=HSVALG[v],dager=dag===''?d.dager[0]+d.dager[1]:d.dager[+dag],min=l?30:100;
   const r=d.stopp.map(s=>[s,hsTall(hsSum(l?s[5].filter(x=>x[0]===l&&(dag===''||x[1]===+dag)):s[4].filter(x=>dag===''||x[0]===+dag)),dager)])
-    .filter(([,t])=>v==='trafikk'?t.perDag>0:t.n>=min&&verdi(t)!=null&&(v!=='inn'||t.inn>0)).sort((a,b)=>verdi(b[1])-verdi(a[1]));
-  $('hskol').textContent=kol;$('hsforkl').textContent=fork+(v==='trafikk'?'':` Bare holdeplasser med minst ${min} målte busser.`);
-  $('hsliste').innerHTML=r.slice(0,hsN).map(([s,t])=>`<tr><td><a href="#holdeplass-NSR:StopPlace:${esc(s[0])}">${esc(s[1])}</a><small>${v==='trafikk'?`${hsMin(t.snitt)} i snitt · ${hsPst(t.sent)} over 3 min sent`:`${hsAnt(t.perDag)} stopp per dag`}</small></td><td class="n"><b>${vis(t)}</b></td></tr>`).join('')||'<tr><td colspan="2" class="mut">Ingen holdeplasser med nok data for dette valget.</td></tr>';
+    .filter(([,t])=>v==='trafikk'?t.perDag>0:(v==='stopper'||v==='forbi'?t.ns:t.n)>=min&&verdi(t)!=null&&(v!=='inn'||t.inn>0)).sort((a,b)=>verdi(b[1])-verdi(a[1]));
+  $('hskol').textContent=kol;$('hsforkl').textContent=fork+(v==='trafikk'?'':` Bare holdeplasser med minst ${min} målte busser.`)+(v==='stopper'||v==='forbi'?' Står bussen minst 18 sekunder, regnes det som et stopp. Første og siste holdeplass på turen er ikke med.':'');
+  $('hsliste').innerHTML=r.slice(0,hsN).map(([s,t])=>`<tr><td><a href="#holdeplass-NSR:StopPlace:${esc(s[0])}">${esc(s[1])}</a><small>${v==='trafikk'?`${t.stopp==null?'':hsPst(t.stopp)+' stoppet · '}${hsMin(t.snitt)} i snitt`:`${hsAnt(t.perDag)} passeringer per dag`}</small></td><td class="n"><b>${vis(t)}</b></td></tr>`).join('')||'<tr><td colspan="2" class="mut">Ingen holdeplasser med nok data for dette valget.</td></tr>';
   $('hsflere').style.display=r.length>hsN?'':'none';$('hsflere').textContent=`Vis ${Math.min(25,r.length-hsN)} flere (${r.length-hsN} igjen)`}
 async function hpOppdater(tving){
   const id=HP.id;if(!id)return;
