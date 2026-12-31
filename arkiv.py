@@ -25,6 +25,7 @@ from pathlib import Path
 BUCKET = "https://storage.googleapis.com/siri_et_files_data-entur-no"
 KILDE = "OST"                     # Østfold kollektivtrafikk
 import operatorer
+import tur
 UT = Path(__file__).resolve().parent / "data" / "arkiv"
 STREKNING = UT.parent / "strekning"           # tapt/vunnet tid mellom holdeplasser, per dag
 STOPPSTAT = UT.parent / "stopp"                 # passeringer og forsinkelse per holdeplass, per dag
@@ -200,6 +201,30 @@ def stoppstatistikk(rader, kol, samle):
             x[4] += 1; x[5] += avg < -60
 
 
+def stopplister(turer, kol, dato):
+    """Lager data/tur/<dato>.json: planlagt og faktisk tid på hver holdeplass for Nobinas turer."""
+    ut = {}
+    for sj, rader in turer.items():
+        rader = sorted(rader, key=lambda r: int(r["sequenceNr"] or 0))
+        f = rader[0]
+        m = re.search(r"ServiceJourney:([^_]+)_", sj)
+        linje = m.group(1) if m else f["lineRef"].rsplit("_", 1)[-1]
+        if not tur.med(linje, f.get("operatorRef") or ""):
+            continue
+        midnatt = datetime.fromisoformat(f["operatingDate"] or dato)
+        t = lambda s: (lambda d: lokal_dt(d).replace(tzinfo=None) if d else None)(tid(s))
+        st = []
+        for i, r in enumerate(rader):
+            maalt = r["estimated"] != "true"
+            st.append(tur.stopp(r.get(kol) or "", t(r["aimedArrivalTime"]), t(r["aimedDepartureTime"]),
+                                t(r["arrivalTime"]) if maalt else None, t(r["departureTime"]) if maalt else None,
+                                f["journeyCancellation"] == "true" or r["stopCancellation"] == "true", i == 0, midnatt))
+        st = [s for s in st if s]
+        if len(st) > 1:
+            ut[sj.rsplit("ServiceJourney:", 1)[-1]] = st
+    tur.skriv(tur.ARKIV / f"{dato}.json", ut)
+
+
 def finn_stoppkolonne(felt):
     for k in STOPP_KOLONNER:
         if k in felt:
@@ -240,6 +265,11 @@ def behandle(dato, bare_stopp=False):
         w.writerow(ST_FELT)
         for k, x in sorted(samle.items()):
             w.writerow([*k, *x])
+    if kol and dato >= (date.today() - timedelta(days=tur.DAGER)).isoformat():
+        try:
+            stopplister(turer, kol, dato)
+        except Exception as e:
+            print(f"{dato}: stopplister feilet: {e}", file=sys.stderr)
     if bare_stopp:                                     # turene og strekningene for dagen finnes fra før
         return len(turer)
     ut = sorted((oppsummer(v) for v in turer.values()),
@@ -325,7 +355,7 @@ def main():
         har_sum = (UT / f"{dato}.csv").exists()
         har_str = (STREKNING / f"{dato}.csv").exists()
         ferdig = har_sum and not paa_nytt and (har_str or not a.strekning)
-        if ferdig and stopp_ferdig(dato):
+        if ferdig and stopp_ferdig(dato) and (n > tur.DAGER or (tur.ARKIV / f"{dato}.json").exists()):
             continue
         try:
             antall = behandle(dato, bare_stopp=ferdig)

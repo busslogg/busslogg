@@ -178,6 +178,11 @@ def pakk(i_dag):
 def main():
     i_dag = date.today()
     pakket = pakk(i_dag)
+    try:
+        import tur
+        tur.rydd(i_dag)
+    except Exception as e:
+        print("vedlikehold: rydding av stopplister feilet:", e)
     rader = oppdater_storrelse()
     siste = rader[-1]
     repo_mb = round(float(siste["repo_kb"]) / 1024, 1) if siste.get("repo_kb") else None

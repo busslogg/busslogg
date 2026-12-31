@@ -598,6 +598,89 @@ def bygg_stopp(i_dag):
     return {"fra": filer[0].stem, "til": filer[-1].stem, "dager": dager, "stopp": ut}
 
 
+def bygg_pleier(i_dag):
+    """Vanlig forsinkelse i minutter per plattform og linje: {quay: {linje: [hverdag morgen, dag, ettermiddag, kveld, helg …]}}."""
+    S = defaultdict(lambda: [[0, 0] for _ in range(8)])
+    for p in sorted((DATA / "stopp").glob("????-??-??.csv"))[-30:]:
+        helg = int(dagtype(p.stem)[0] in ("lordag", "sondag"))
+        for r in les_csv(p):
+            if r["linje"] not in UTELATTE_LINJER:
+                x = S[(r["quay"], r["linje"])][4 * helg + int(r["periode"])]
+                x[0] += int(r["malt"]); x[1] += int(r["sum_fors"])
+    ut = {}
+    for (q, l), v in sorted(S.items()):
+        rad = [round(s / n / 60) if n >= 5 else None for n, s in v]
+        if any(x is not None for x in rad):
+            ut.setdefault(q, {})[l] = rad
+    return ut or None
+
+
+def bygg_maned(arkiv_tur, alle_turer, dager_avvik, i_dag):
+    """Månedsrapport. Måneder som ikke lenger har alle dagsfilene (pakket etter et halvt år) beholdes som de er."""
+    try:
+        gamle = {m["mnd"]: m for m in json.loads((WEB / "maned.json").read_text(encoding="utf-8"))["mnd"]}
+    except (OSError, ValueError, KeyError):
+        gamle = {}
+    ny = lambda: [0, 0, 0, 0, 0]                               # turer, innstilt, sum forsinkelse, n, over 3 min
+    M = defaultdict(lambda: {"tot": ny(), "linjer": defaultdict(ny), "dager": defaultdict(ny), "timer": defaultdict(ny),
+                             "busser": Counter(), "bdager": set(), "verst": None, "sett": set()})
+    buss = {kort(t["journey_key"]) + "|" + d: t["buss_nr"] for d, l in alle_turer.items() for t in l}
+    for k, a in arkiv_tur.items():
+        if a["dato"] >= i_dag or (a.get("op") or "nobina") != "nobina":
+            continue
+        m = M[a["dato"][:7]]
+        g = [m["tot"], m["linjer"][a["linje"]], m["dager"][a["dato"]], m["timer"][(a["avgang"] or "00")[:2]]]
+        for x in g:
+            x[0] += 1; x[1] += a["innstilt"]
+        if a["innstilt"]:
+            m["sett"].add(kort(k))
+        elif a["ank"] is not None:
+            for x in g:
+                x[2] += a["ank"]; x[3] += 1; x[4] += a["ank"] > 180
+            if a["ank"] < 2700 and (not m["verst"] or a["ank"] > m["verst"][4]):
+                m["verst"] = [kort(k), a["dato"], a["linje"], a["avgang"], a["ank"], buss.get(kort(k) + "|" + a["dato"], "")]
+    for d in dager_avvik:                                      # innstillinger som ikke står i arkivet
+        if d < i_dag and d[:7] in M:
+            m = M[d[:7]]
+            for a in avvik_dag(d, arkiv_tur):
+                if a[5] == "innstilt" and a[0] not in m["sett"] and a[10] == "nobina":
+                    m["sett"].add(a[0])
+                    for x in (m["tot"], m["linjer"][a[1]], m["dager"][d]):
+                        x[1] += 1
+    for d, l in alle_turer.items():
+        if d < i_dag and d[:7] in M and l:
+            M[d[:7]]["bdager"].add(d)
+            for t in l:
+                M[d[:7]]["busser"][t["buss_nr"]] += 1
+    try:
+        stopp = json.loads((DATA / "meta" / "stopp.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        stopp = {}
+    for mnd, m in M.items():
+        if len(m["dager"]) < (gamle.get(mnd) or {}).get("dager", 0):
+            continue
+        S, nv = defaultdict(ny), {}
+        for p in (DATA / "stopp").glob(f"{mnd}-??.csv"):
+            for r in les_csv(p):
+                q = stopp.get("NSR:Quay:" + r["quay"])
+                if q and q[3] and r["linje"] not in UTELATTE_LINJER:
+                    x, nv[q[3]] = S[q[3]], q[0]
+                    x[0] += int(r["anlop"]); x[1] += int(r["innstilt"]); x[2] += int(r["sum_fors"])
+                    x[3] += int(r["malt"]); x[4] += int(r["n_sent"])
+        # bare holdeplasser med jevn trafikk, ellers vinner steder med noen få turer
+        hp = sorted(([s.rsplit(":", 1)[-1], nv[s], x[3], _snitt(x[2], x[3]), round(100 * x[4] / x[3])]
+                     for s, x in S.items() if x[3] >= 20 * len(m["dager"])), key=lambda x: -x[3])
+        rad = lambda k, x: [k, x[0], x[1], _snitt(x[2], x[3]), round(100 * x[4] / x[3]) if x[3] else None]
+        gamle[mnd] = {"mnd": mnd, "dager": len(m["dager"]), "bussdager": len(m["bdager"]), "tot": rad("", m["tot"])[1:],
+                      "linjer": [rad(k, x) for k, x in sorted(m["linjer"].items())],
+                      "dag": [rad(k, x) for k, x in sorted(m["dager"].items())],
+                      "time": [rad(k, x) for k, x in sorted(m["timer"].items())],
+                      "verst": m["verst"], "busser": [list(x) for x in m["busser"].most_common(10)],
+                      "ant_busser": len({b for b in m["busser"] if OP.selskap_for_nr(b) == "nobina"}),
+                      "sene_stopp": hp[:8], "presise_stopp": hp[::-1][:8]}
+    return {"mnd": [gamle[k] for k in sorted(gamle)]}
+
+
 def bygg_strekning(i_dag):
     filer = sorted((DATA / "strekning").glob("????-??-??.csv"))[-30:]
     if not filer:
@@ -1255,7 +1338,9 @@ def main():
                       ("idag", lambda: bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag)),
                       ("vaer", lambda: bygg_vaer(arkiv_tur, alle_turer, i_dag)),
                       ("strekning", lambda: bygg_strekning(i_dag)),
-                      ("stopp", lambda: bygg_stopp(i_dag))):
+                      ("stopp", lambda: bygg_stopp(i_dag)),
+                      ("pleier", lambda: bygg_pleier(i_dag)),
+                      ("maned", lambda: bygg_maned(arkiv_tur, alle_turer, dager_avvik, i_dag))):
         try:
             obj = lag()
             if obj:

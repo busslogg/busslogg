@@ -23,6 +23,7 @@ MAPPE = DATA / "avvik"
 NAVNEFIL = DATA / "meta" / "stoppnavn.json"
 CLIENT_NAME = "privat-ostfold-busslogger-github"
 import operatorer
+import tur   # stopplister med faktiske tider
 ET_URL = "https://api.entur.io/realtime/v1/rest/et?datasetId=OST&requestorId=" + str(uuid.uuid4())
 JP_URL = "https://api.entur.io/journey-planner/v3/graphql"
 FELT = ["journey_key", "dato", "linje", "avgang", "ankomst", "fra", "til", "type",
@@ -125,6 +126,7 @@ def _kall(v):
                 orden = 0
             ut.append({"orden": orden, "quay": _tekst(c, "StopPointRef"),
                        "avg": _tekst(c, "AimedDepartureTime"), "ank": _tekst(c, "AimedArrivalTime"),
+                       "favg": _tekst(c, "ActualDepartureTime"), "fank": _tekst(c, "ActualArrivalTime"),
                        "innstilt": _tekst(c, "Cancellation") == "true",
                        "mot": _tekst(c, "DestinationDisplay")})
     return sorted(ut, key=lambda c: c["orden"])
@@ -143,6 +145,10 @@ def _behandle(v, na):
     m = re.search(r"ServiceJourney:([^_:]+)_", sj)
     linje = m.group(1) if m else _tekst(v, "LineRef").rsplit(":", 1)[-1].rsplit("_", 1)[-1]
     selskap = operatorer.fra_ref(_tekst(v, "OperatorRef"), "OST", linje)
+    try:
+        tur.registrer(sj, dato, linje, _tekst(v, "OperatorRef"), kall)
+    except Exception as e:                  # stopplistene skal aldri stoppe avvikene
+        print("  stoppliste feilet:", e)
     n_inn = sum(c["innstilt"] for c in kall)
     hel = _tekst(v, "Cancellation") == "true" or n_inn == len(kall)
     ekstra = _tekst(v, "ExtraJourney") == "true"
@@ -202,6 +208,7 @@ def hent():
 
 
 def lagre():
+    tur.lagre()
     MAPPE.mkdir(parents=True, exist_ok=True)
     for dato in sorted(_endret):
         rader = sorted(_dager[dato].values(), key=lambda r: (r.get("avgang") or "", r.get("linje") or ""))
