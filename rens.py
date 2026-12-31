@@ -5,7 +5,7 @@ og dataene om de andre er slettet. lagre.sh kjører dette skriptet ved hver lagr
 før bygg.py), så rader fra en kjøring som fortsatt brukte gammel kode aldri blir liggende igjen.
 
   data/ÅÅÅÅ-MM-DD.csv, data/avvik/, data/arkiv/   rader med operator-kolonne: bare Nobina beholdes
-  data/strekning/, data/okt/, data/ekstra/        bare Nobinas linjer beholdes
+  data/strekning/, data/stopp/, data/okt/, data/ekstra/        bare Nobinas linjer beholdes
   data/meta/linjer.json                           bare Nobinas linjer beholdes
 """
 import csv
@@ -57,7 +57,7 @@ def main():
     for mappe in ("avvik", "arkiv"):
         for sti in sorted((DATA / mappe).glob("*.csv")):
             slettet += rens_csv(sti, per_operator)
-    for mappe in ("strekning", "okt", "ekstra"):
+    for mappe in ("strekning", "stopp", "okt", "ekstra"):
         for sti in sorted((DATA / mappe).glob("*.csv")):
             slettet += rens_csv(sti, per_linje)
     meta_sti = DATA / "meta" / "linjer.json"

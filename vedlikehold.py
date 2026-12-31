@@ -27,7 +27,7 @@ GRENSE_MB = 1000          # GitHub anbefaler under 1 GB per repo, og Pages-netts
 ADVARSEL_MB, KRITISK_MB = 700, 900
 STR_FIL = META / "storrelse.csv"
 S_FELT = ["dato", "tid", "repo_kb", "data_kb", "web_kb", "filer"]
-MAPPER = {"": "logg", "arkiv": "arkiv", "strekning": "strekning", "avvik": "avvik", "ekstra": "ekstra"}
+MAPPER = {"": "logg", "arkiv": "arkiv", "strekning": "strekning", "stopp": "stopp", "avvik": "avvik", "ekstra": "ekstra"}
 
 
 def mappe_kb(sti):

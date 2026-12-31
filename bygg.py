@@ -566,6 +566,37 @@ def bygg_vaer(arkiv_tur, alle_turer, i_dag):
     }
 
 
+def bygg_stopp(i_dag):
+    """Statistikk per holdeplass (alle plattformer samlet) for de siste 30 dagene i Enturs arkiv."""
+    filer = sorted((DATA / "stopp").glob("????-??-??.csv"))[-30:]
+    if not filer:
+        return None
+    stopp = json.loads((DATA / "meta" / "stopp.json").read_text(encoding="utf-8"))
+    dager, S = [0, 0], {}
+    for p in filer:
+        helg = int(dagtype(p.stem)[0] in ("lordag", "sondag"))
+        dager[helg] += 1
+        for r in les_csv(p):
+            q = stopp.get("NSR:Quay:" + r["quay"])
+            if not q or not q[3] or r["linje"] in UTELATTE_LINJER:
+                continue
+            s = S.setdefault(q[3], {"navn": Counter(), "pos": q[1:3], "per": defaultdict(lambda: [0] * 7),
+                                    "linjer": defaultdict(lambda: [0] * 7)})
+            tall_ = [int(r[k]) for k in ("anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt")]
+            s["navn"][q[0]] += tall_[0]
+            for x in (s["per"][(helg, int(r["periode"]))], s["linjer"][(r["linje"], helg)]):
+                for i, v in enumerate(tall_):
+                    x[i] += v
+    ut = []
+    for id_, s in sorted(S.items()):
+        if not sum(x[0] + x[6] for x in s["per"].values()):
+            continue
+        ut.append([id_.rsplit(":", 1)[-1], s["navn"].most_common(1)[0][0], *s["pos"],
+                   [[h, p, *x] for (h, p), x in sorted(s["per"].items())],
+                   [[l, h, *x] for (l, h), x in sorted(s["linjer"].items(), key=lambda y: (y[0][1], -y[1][0]))]])
+    return {"fra": filer[0].stem, "til": filer[-1].stem, "dager": dager, "stopp": ut}
+
+
 def bygg_strekning(i_dag):
     filer = sorted((DATA / "strekning").glob("????-??-??.csv"))[-30:]
     if not filer:
@@ -1222,7 +1253,8 @@ def main():
     for navn, lag in (("lading", lambda: bygg_lading(alle_turer, arkiv_tur, i_dag)),
                       ("idag", lambda: bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag)),
                       ("vaer", lambda: bygg_vaer(arkiv_tur, alle_turer, i_dag)),
-                      ("strekning", lambda: bygg_strekning(i_dag))):
+                      ("strekning", lambda: bygg_strekning(i_dag)),
+                      ("stopp", lambda: bygg_stopp(i_dag))):
         try:
             obj = lag()
             if obj:

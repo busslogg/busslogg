@@ -27,9 +27,11 @@ KILDE = "OST"                     # Østfold kollektivtrafikk
 import operatorer
 UT = Path(__file__).resolve().parent / "data" / "arkiv"
 STREKNING = UT.parent / "strekning"           # tapt/vunnet tid mellom holdeplasser, per dag
+STOPPSTAT = UT.parent / "stopp"                 # passeringer og forsinkelse per holdeplass, per dag
 STOPPFIL = UT.parent / "meta" / "stopp.json"  # quay -> [navn, lat, lon]
 JP_URL = "https://api.entur.io/journey-planner/v3/graphql"
 S_FELT = ["linje", "fra", "til", "periode", "dagtype", "n", "sum_tapt", "sum_plan", "n_sent"]
+ST_FELT = ["quay", "linje", "periode", "anlop", "malt", "sum_fors", "n_sent", "avganger", "n_tidlig", "innstilt"]
 STOPP_KOLONNER = ["stopPointRef", "stopPointId", "quayRef", "quayId", "stopId", "stop_point_ref"]
 FELT = ["journey_key", "dato", "linje", "retning", "avgang_plan", "avgang_faktisk", "ankomst_plan",
         "ankomst_faktisk", "avgang_forsinkelse", "ankomst_forsinkelse", "maks_forsinkelse",
@@ -116,6 +118,9 @@ def oppsummer(rader):
     }
 
 
+PERIODER = ["morgen", "dag", "ettermiddag", "kveld"]
+
+
 def periode(dt_lokal):
     h = dt_lokal.hour
     if 6 <= h < 9:
@@ -161,6 +166,35 @@ def strekninger(rader, kol, samle):
         x[0] += 1; x[1] += tapt; x[2] += plan; x[3] += tapt > 60
 
 
+def stoppstatistikk(rader, kol, samle):
+    """Teller hver holdeplass i turen i samle[(quay, linje, periode)]: anløp, målte passeringer, sum forsinkelse (s),
+    over 3 min for sent, målte avganger, avganger over 1 min før tiden og innstilte anløp."""
+    rader = sorted(rader, key=lambda r: int(r["sequenceNr"] or 0))
+    f = rader[0]
+    m = re.search(r"ServiceJourney:([^_]+)_", f["serviceJourneyId"])
+    linje = m.group(1) if m else f["lineRef"].rsplit("_", 1)[-1]
+    tur_innstilt = f["journeyCancellation"] == "true"
+    for i, r in enumerate(rader):
+        plan = tid(r["aimedDepartureTime"]) or tid(r["aimedArrivalTime"])
+        if not r.get(kol) or not plan:
+            continue
+        k = (r[kol].replace("NSR:Quay:", ""), linje, PERIODER.index(periode(lokal_dt(plan))))
+        x = samle.setdefault(k, [0] * 7)
+        if tur_innstilt or r["stopCancellation"] == "true":
+            x[6] += 1
+            continue
+        x[0] += 1
+        if r["estimated"] == "true":                   # aldri målt, bare et anslag
+            continue
+        avg = sek(tid(r["departureTime"]), tid(r["aimedDepartureTime"])) if i < len(rader) - 1 else None
+        d = avg if avg is not None else sek(tid(r["arrivalTime"]), tid(r["aimedArrivalTime"]))
+        if d is None or abs(d) >= 3300:                # ukjent, eller forskjøvet en hel time i Enturs data
+            continue
+        x[1] += 1; x[2] += d; x[3] += d > 180
+        if avg is not None:
+            x[4] += 1; x[5] += avg < -60
+
+
 def finn_stoppkolonne(felt):
     for k in STOPP_KOLONNER:
         if k in felt:
@@ -172,7 +206,7 @@ def finn_stoppkolonne(felt):
     return None
 
 
-def behandle(dato):
+def behandle(dato, bare_stopp=False):
     filer = filer_for(dato)
     if not filer:
         return None
@@ -188,6 +222,21 @@ def behandle(dato):
         for r in les:
             if (r.get("serviceJourneyId") or "").startswith("OST:"):      # alle ØKT-turer, alle selskaper
                 turer.setdefault(r["serviceJourneyId"], []).append(r)
+    samle = {}
+    if kol:
+        for v in turer.values():
+            try:
+                stoppstatistikk(v, kol, samle)
+            except (ValueError, KeyError):
+                continue
+    STOPPSTAT.mkdir(parents=True, exist_ok=True)
+    with (STOPPSTAT / f"{dato}.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(ST_FELT)
+        for k, x in sorted(samle.items()):
+            w.writerow([*k, *x])
+    if bare_stopp:                                     # turene og strekningene for dagen finnes fra før
+        return len(turer)
     ut = sorted((oppsummer(v) for v in turer.values()),
                 key=lambda x: (int(x["linje"]) if x["linje"].isdigit() else 999, x["avgang_plan"]))
     UT.mkdir(parents=True, exist_ok=True)
@@ -222,6 +271,9 @@ def oppdater_stopp():
         with p.open(encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
                 trengs.add(r["fra"]); trengs.add(r["til"])
+    for p in STOPPSTAT.glob("????-??-??.csv"):
+        with p.open(encoding="utf-8") as fh:
+            trengs.update("NSR:Quay:" + r["quay"] for r in csv.DictReader(fh))
     mangler = sorted(i for i in trengs - set(kjent) if i.startswith("NSR:Quay:"))
     for i in range(0, len(mangler), 200):
         body = json.dumps({"query": "query($ids:[String]){ quays(ids:$ids){ id name latitude longitude stopPlace{ id } } }",
@@ -258,10 +310,11 @@ def main():
         dato = (i_dag - timedelta(days=n)).isoformat()
         har_sum = (UT / f"{dato}.csv").exists()
         har_str = (STREKNING / f"{dato}.csv").exists()
-        if har_sum and not paa_nytt and (har_str or not a.strekning):
+        ferdig = har_sum and not paa_nytt and (har_str or not a.strekning)
+        if ferdig and (STOPPSTAT / f"{dato}.csv").exists():
             continue
         try:
-            antall = behandle(dato)
+            antall = behandle(dato, bare_stopp=ferdig)
             print(f"{dato}: {antall} turer" if antall is not None else f"{dato}: ikke publisert ennå")
         except Exception as e:
             print(f"{dato}: feil: {e}", file=sys.stderr)
