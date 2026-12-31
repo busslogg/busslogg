@@ -732,6 +732,52 @@ def _sti_til_kjent(tid, forrige, kjent, maks=15):
     return None, None, steg, pmin, nmin, sti
 
 
+SETT_MIN_DAGER, SETT_MIN_ANDEL = 3, 0.5   # to omløp er et fast sett når samme buss tok begge så ofte
+
+
+def finn_sett(omlop, turer, dag_rader):
+    """Finner omløp som samme buss kjører samme dag. Et omløp regnes som kjørt av en buss når den tok flertallet
+    av turene (minst 60 % av de loggede og 40 % av alle). Gir (par, sett):
+    par = [[a, b, dager med samme buss, dager begge ble kjørt]], der b er bussens neste omløp etter a,
+    sett = [{"o": [omløp i rekkefølge], "n": dager hele settet gikk på samme buss, "m": dager alle ble kjørt}]."""
+    inn = {t: i for i, k in enumerate(omlop) for t in k}
+    start = [_min(turer[k[0]][1]) for k in omlop]
+    slutt = [_min(turer[k[-1]][2] or turer[k[-1]][1]) for k in omlop]
+    dager, ant = [], Counter()
+    for rader in dag_rader:
+        teller = defaultdict(Counter)
+        for x in rader:
+            if x[2] in inn:
+                teller[inn[x[2]]][x[3]] += 1
+        kart, per = {}, defaultdict(list)
+        for i, c in teller.items():
+            b, n = c.most_common(1)[0]
+            if n >= 2 and n >= 0.6 * sum(c.values()) and n >= 0.4 * len(omlop[i]):
+                kart[i] = b; per[b].append(i)
+        dager.append(kart)
+        for lst in per.values():
+            lst.sort(key=lambda i: (start[i], i))
+            for a, b in zip(lst, lst[1:]):
+                if start[b] >= slutt[a] - 5:
+                    ant[(a, b)] += 1
+    par = [[a, b, n, sum(a in k and b in k for k in dager)] for (a, b), n in ant.items() if n >= 2]
+    par.sort(key=lambda p: (-p[2] / p[3], -p[2], p[0], p[1]))
+    etter, foran = {}, {}
+    for a, b, n, m in par:
+        if n >= SETT_MIN_DAGER and n / m >= SETT_MIN_ANDEL and a not in etter and b not in foran:
+            etter[a] = b; foran[b] = a
+    sett = []
+    for a in sorted(etter, key=lambda i: (start[i], i)):
+        if a in foran:
+            continue
+        o = [a]
+        while o[-1] in etter:
+            o.append(etter[o[-1]])
+        alle = [k for k in dager if all(i in k for i in o)]
+        sett.append({"o": o, "n": sum(len({k[i] for i in o}) == 1 for k in alle), "m": len(alle)})
+    return par, sett
+
+
 def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
     """Omløp per dagtype for nettsiden. For dagens dagtype vektes historiske dager også etter hvor like
     overgangene deres er det som allerede er kjørt i dag."""
@@ -745,7 +791,7 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
         hist = sorted(vekter)
         egne = [d for d in hist if dagtype(d)[0] == dt]
         if not hist:
-            ut[dt] = {"dagtype": dt, "dager": [], "egne": 0, "turer": {}, "forrige": {}, "neste": {}, "alt": {}, "omlop": []}
+            ut[dt] = {"dagtype": dt, "dager": [], "egne": 0, "turer": {}, "forrige": {}, "neste": {}, "alt": {}, "omlop": [], "par": [], "sett": []}
             continue
         bruk = _laeringsrader(rader, vekter, dt)
         likhet = {}
@@ -769,9 +815,10 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
             while cur in neste and len(kjede) < 80:
                 cur = neste[cur][0]; kjede.append(cur)
             omlop.append(kjede)
+        par, sett = finn_sett(omlop, turer, [rader[d] for d in egne])
         ut[dt] = {"dagtype": dt, "dager": hist, "egne": len(egne), "vekter": {d: round(w, 3) for d, w in vekter.items()},
                   "ukedag": ukedag, "likhet": likhet, "turer": turer, "forrige": forrige, "neste": neste,
-                  "alt": alt, "omlop": omlop}
+                  "alt": alt, "omlop": omlop, "par": par, "sett": sett}
     return ut
 
 

@@ -241,6 +241,14 @@ header{position:sticky}
 @media(max-width:700px){.oppanel{position:fixed;left:3vw;right:3vw;width:auto;top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}}
 .kildelinje{margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}.kildelinje p{font-size:13px;line-height:1.5;margin:0;color:var(--mut)}.kildelinje a{color:inherit}
 #s-om p{line-height:1.55;max-width:75ch}
+.ofaner{display:flex;gap:4px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
+.ofaner button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:9px 6px;border-radius:7px;cursor:pointer}.ofaner button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.onokkel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}.onokkel b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}.onokkel span{font-size:13px;color:var(--mut)}
+.sett{border-top:1px solid var(--line);padding:10px 0}.sett>summary{cursor:pointer;list-style:none;display:block}.sett>summary::-webkit-details-marker{display:none}
+.settopp{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.settopp .hoyre{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px}.settopp .chip{text-decoration:none}
+.olinje{position:relative;height:28px;border-radius:6px;background:var(--bg);overflow:hidden}.olinje i{position:absolute;top:0;bottom:0;background:var(--aksent);color:var(--card);font:700 13px/28px inherit;font-style:normal;line-height:28px;font-size:13px;font-weight:700;text-align:center;border-radius:6px;overflow:hidden;white-space:nowrap}.olinje u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.oakse{position:relative;height:16px;font-size:12px;color:var(--mut)}.oakse span{position:absolute;transform:translateX(-50%)}
+.settned{font-size:13px;color:var(--mut);margin-top:4px}.sett h4{margin:12px 0 4px;font-size:15px}
 </style>
 </head>
 <body>
@@ -320,7 +328,9 @@ header{position:sticky}
 </section>
 
 <section id="s-omlop">
-  <div class="kort">
+  <div class="ofaner" id="ofaner" role="group" aria-label="Visning"><button data-o="sett">Faste sett</button><button data-o="alle">Alle omløp</button><button data-o="dag">Dagsgraf</button></div>
+  <div id="oplan"></div>
+  <div class="kort" id="odagkort" hidden>
     <div class="verktoy"><select id="odato"></select>
       <div class="ovalg"><select id="ofarge" aria-label="Farge på turene" title="Farge på turene"><option value="linje">Linjefarge</option><option value="f">Forsinkelse</option><option value="type">Busstype</option></select>
       <select id="osort" aria-label="Rekkefølge" title="Rekkefølge"><option value="nr">Bussnummer</option><option value="start">Første tur</option><option value="turer">Flest turer</option></select>
@@ -330,7 +340,6 @@ header{position:sticky}
     <div class="forklaring" id="oforkl"></div>
     <div class="gantt" id="ogwrap"><div class="ginn" id="ogantt"></div></div>
   </div>
-  <div id="oplan"></div>
 </section>
 
 <section id="s-stat">
@@ -958,36 +967,49 @@ function bussPrognose(nr){
     ut.push({id,info,pst:kalib(kalNokkel(steg,pmin,nmin)),pct:pct!=null?Math.round(pct):null,innstilt:inn.has(id),pause:pause!=null&&pause>=40?Math.round(pause):null});
     slutt=info[2]||slutt;cur=id}
   return ut}
-// --- Omløp-siden: planlagte omløp i dag ---
-function visPlanlagteOmlop(){
-  const dt=dagtypeFor(iDag()),O=OMLOP[dt],el=$('oplan');if(!el)return;
-  if($('odato').value!==iDag()){el.innerHTML='';return}
-  const dn=dagNavn(iDag()),dagTekst=dn?` · ${esc(dn)}${dt==='sondag'?' (søndagsruter)':dt==='lordag'?' (lørdagsruter)':''}`:'';
-  if(!O||!O.omlop?.length){el.innerHTML=`<div class="kort"><h3>Omløp i dag${dagTekst}</h3><p class="mut">Ingen omløp er lært for ${DTNAVN[dt]} ennå. De kommer etter første loggede dag av denne typen.</p></div>`;return}
-  const idag={};for(const t of (dagIDag()?.turer||[]))idag[t[0]]=t;const T=dagsTilstand(idag),na=naHHMM();
-  const bruk=omlopBruk(O);
-  const rader=O.omlop.map((k,i)=>{const fT=O.turer[k[0]],sT=O.turer[k[k.length-1]];let nr=null,kilde='';
-    for(let j=k.length-1;j>=0;j--)if(T.kjent[k[j]]){nr=T.kjent[k[j]];kilde=LIVE.busser.some(b=>b.id===k[j])?'live':'logget';break}
-    const nesteTur=k.find(t=>(O.turer[t]?.[1]||'')>=na&&!(O.turer[t]?.[1]<'04:00'&&na>'04:00'));
-    const status=!nesteTur?'ferdig':nr?'i drift':'ikke startet';
-    const linjer=[...new Set(k.map(t=>O.turer[t]?.[0]))].sort(sortLinje);
-    let pauser=0;for(let j=1;j<k.length;j++){const a=O.turer[k[j-1]],b=O.turer[k[j]];if(a?.[2]&&b?.[1]&&tilMinutt(b[1])-tilMinutt(a[2])>=40)pauser++}
-    const avvek=status==='i drift'&&nr&&T.siste[nr]&&!k.includes(T.siste[nr]);
-    return{i:bruk[i].nr,min:bruk[i].min,start:bruk[i].start,k,fT,sT,nr,kilde,status,linjer,pauser,nesteTur,avvek}});
-  const osort=LS.get('valg-oplansort','bruk');
-  rader.sort(osort==='start'?(a,b)=>a.start-b.start||a.i-b.i:(a,b)=>a.i-b.i);
-  const filt=$('oplanfilter')?.value??'aktive';
-  // omløpet tilhører selskapet til bussen som kjører det (eller linjene, før noen buss er sett)
-  const radOk=r=>r.nr?nrOk(r.nr):r.linjer.some(linjeOk);
-  const vis=rader.filter(r=>radOk(r)&&(filt==='alle'||(filt==='aktive'?r.status!=='ferdig':r.status===filt)));
-  el.innerHTML=`<div class="kort"><h3>Omløp i dag (${rader.filter(radOk).length})${dagTekst}</h3>
-    <p class="mut">Et omløp er turene én buss kjører etter hverandre, ofte på flere linjer. Rekkefølgen er lært fra ${dt==='ferie'&&O.egne<O.dager.length?`${O.egne?`${O.egne} skoleferiedager og `:''}${O.dager.length-O.egne} vanlige hverdager (som teller mindre${O.egne?' og bare med turene som går i ferien':''})`:`${O.dager.length} tidligere ${DTNAVN[dt]}`}, med mest vekt på de nyeste${O.ukedag>1?` og ${String(O.ukedag).replace('.0','')} ganger så mye på samme ukedag`:''}${Object.keys(O.likhet||{}).length?` og på dagene som ligner mest på i dag (${Object.entries(O.likhet).sort((a,b)=>b[1]-a[1]).map(([d,p])=>`${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}: ${p} % like overganger`).join(', ')})`:''}. Bussen er den som sist er sett på et av omløpets turer i dag. Omløpene er nummerert etter hvor mye de brukes: nr. 1 har mest kjøretid i løpet av dagen.</p>
-    <div class="verktoy"><select id="oplanfilter"><option value="aktive">I drift og ikke startet</option><option value="alle">Alle omløp</option><option value="i drift">I drift</option><option value="ikke startet">Ikke startet</option><option value="ferdig">Ferdige</option></select><select id="oplansort"><option value="bruk">Mest brukt først</option><option value="start">Første avgang først</option></select></div>
-    ${vis.map(r=>`<details class="omrad"><summary><span class="omnr">${r.i}</span><span class="omtid">${esc(r.fT?.[1]||'')}–${esc(r.sT?.[2]||r.sT?.[1]||'')}</span><span>${r.linjer.map(lnr).join(' ')} <small class="mut ombruk">${r.k.length} turer · ${timerMin(r.min)} kjøring</small></span><span class="omstat">${r.nr?`<a class="chip ${busstype(r.nr)}" href="#buss-${encodeURIComponent(r.nr)}">${esc(r.nr)}</a>${r.avvek?' <span class="mut" title="Bussen kjører nå en tur utenfor dette omløpet">byttet?</span>':''}`:`<span class="mut">${r.status}</span>`}</span></summary>
-      <ol class="prog">${r.k.map((t,j)=>{const x=O.turer[t]||[],lg=idag[t],inn=T.inn.has(t),nx=O.neste[t],pa=j&&O.turer[r.k[j-1]]?.[2]&&x[1]?tilMinutt(x[1])-tilMinutt(O.turer[r.k[j-1]][2]):0;
-        return `${pa>=40?`<li class="mut omp">⏸ pause ${pa} min${r.nr&&BATT[busstype(r.nr)]?.el?' – trolig lading':''}</li>`:''}<li class="${inn?'innstilt':''}${(x[1]||'')<na&&!lg?' mut':''}"><b>${tidsrom(x[1],x[2])}</b> ${lnr(x[0]||'?')} ${esc(x[3]||'')} → ${esc(x[4]||'')}${lg?` <span class="chip ${busstype(lg[1])}">${esc(visNr(lg[1]))}</span>`:''}${inn?' <span class="sent">Innstilt</span>':''}${nx&&nx[1]<90?` <span class="mut" title="Overgangen til neste tur har gått slik ${nx[1]} % av dagene">↓ ${nx[1]} %</span>`:''}</li>`}).join('')}</ol></details>`).join('')||'<p class="tom">Ingen omløp med dette valget.</p>'}</div>`;
-  $('oplanfilter').value=filt;$('oplanfilter').onchange=visPlanlagteOmlop;
-  $('oplansort').value=osort;$('oplansort').onchange=()=>{LS.set('valg-oplansort',$('oplansort').value);visPlanlagteOmlop()}}
+// --- Omløp-siden: faste sett (omløp samme buss kjører samme dag) og alle omløp ---
+const O0=270,O1=1530,oPos=m=>Math.max(0,Math.min(100,100*(m-O0)/(O1-O0)));
+let odtValgt=null;
+function omlopFane(){const v=LS.get('valg-ofane','sett');document.querySelectorAll('#ofaner button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===v));
+  $('odagkort').hidden=v!=='dag';$('oplan').hidden=v==='dag';return v}
+async function visPlanlagteOmlop(){
+  const el=$('oplan'),fane=omlopFane();if(!el||fane==='dag')return;
+  const dtI=dagtypeFor(iDag()),dt=odtValgt||dtI,erIdag=dt===dtI;
+  if(!OMLOP[dt])try{OMLOP[dt]=await hentJson(`web/omlop/${dt}.json`,900000)}catch(e){}
+  if(dt!==(odtValgt||dtI)||omlopFane()!==fane)return;
+  const O=OMLOP[dt],velgDt=`<select id="odt" aria-label="Dagtype">${Object.keys(DTNAVN).map(k=>`<option value="${k}"${k===dt?' selected':''}>${DTNAVN[k][0].toUpperCase()+DTNAVN[k].slice(1)}${k===dtI?' (i dag)':''}</option>`).join('')}</select>`;
+  const koble=()=>{$('odt').onchange=()=>{odtValgt=$('odt').value;visPlanlagteOmlop()}};
+  if(!O?.omlop?.length){el.innerHTML=`<div class="kort"><div class="verktoy">${velgDt}</div><p class="mut">Ingen omløp er lært for ${DTNAVN[dt]} ennå. De kommer etter første loggede dag av denne typen.</p></div>`;koble();return}
+  const idag={};if(erIdag)for(const t of (dagIDag()?.turer||[]))idag[t[0]]=t;const T=erIdag?dagsTilstand(idag):{kjent:{},siste:{},inn:new Set()},na=naHHMM();
+  const naM=omMin(na),bruk=omlopBruk(O);
+  const rad=O.omlop.map((k,i)=>{const fT=O.turer[k[0]],sT=O.turer[k[k.length-1]],start=bruk[i].start,slutt=Math.max(start,omMin(sT?.[2]||sT?.[1]||fT[1]));let nr=null;
+    if(erIdag)for(let j=k.length-1;j>=0;j--)if(T.kjent[k[j]]){nr=T.kjent[k[j]];break}
+    const status=!erIdag?'':slutt<naM?'ferdig':nr?'i drift':'ikke startet';
+    return{i,nr:bruk[i].nr,min:bruk[i].min,start,slutt,fra:fT[1],til:sT?.[2]||sT?.[1]||'',k,buss:nr,status,linjer:[...new Set(k.map(t=>O.turer[t]?.[0]))].sort(sortLinje),avvek:status==='i drift'&&T.siste[nr]&&!k.includes(T.siste[nr])}});
+  const sett=O.sett||[],iSett=new Set(sett.flatMap(s=>s.o));
+  const gr=fane==='sett'?sett.map(s=>({del:s.o.map(i=>rad[i]),n:s.n,m:s.m})):rad.map(r=>({del:[r]}));
+  const sort=LS.get('valg-osett-'+fane,fane==='sett'?'fast':'bruk'),st=g=>g.del[0].start,mi=g=>g.del.reduce((a,r)=>a+r.min,0);
+  gr.sort(sort==='start'?(a,b)=>st(a)-st(b):sort==='fast'?(a,b)=>b.n/b.m-a.n/a.m||b.m-a.m||st(a)-st(b):(a,b)=>mi(b)-mi(a)||st(a)-st(b));
+  const partner={};if(fane==='alle')for(const[a,b,n,m]of O.par||[]){(partner[a]=partner[a]||[]).push(['etterpå',b,n,m]);(partner[b]=partner[b]||[]).push(['før',a,n,m])}
+  const turer=r=>`<ol class="prog">${r.k.map((t,j)=>{const x=O.turer[t]||[],lg=idag[t],inn=T.inn.has(t),nx=O.neste[t],pa=j&&O.turer[r.k[j-1]]?.[2]&&x[1]?omMin(x[1])-omMin(O.turer[r.k[j-1]][2]):0;
+    return `${pa>=40?`<li class="mut omp">⏸ pause ${pa} min</li>`:''}<li class="${inn?'innstilt':''}"><b>${tidsrom(x[1],x[2])}</b> ${lnr(x[0]||'?')} ${esc(x[3]||'')} → ${esc(x[4]||'')}${lg?` <span class="chip ${busstype(lg[1])}">${esc(visNr(lg[1]))}</span>`:''}${inn?' <span class="sent">Innstilt</span>':''}${nx&&nx[1]<90&&j<r.k.length-1?` <span class="mut" title="Overgangen til neste tur har gått slik ${nx[1]} % av dagene">↓ ${nx[1]} %</span>`:''}</li>`}).join('')}</ol>`;
+  const html=gr.map(g=>{const d=g.del,linjer=[...new Set(d.flatMap(r=>r.linjer))].sort(sortLinje);
+    const kjente=d.filter(r=>r.buss),siste=kjente[kjente.length-1],ulik=new Set(kjente.map(r=>r.buss)).size>1,kommer=siste&&d.find(r=>r.start>siste.start&&!r.buss&&r.status==='ikke startet');
+    const chip=n=>`<a class="chip ${busstype(n)}" href="#buss-${encodeURIComponent(n)}">${esc(visNr(n))}</a>`;
+    const hoyre=(g.m?`<span title="Dager samme buss kjørte hele settet, av dagene alle delene gikk"><b>${g.n} av ${g.m}</b> dager</span>`:'')+(ulik?d.filter(r=>r.buss).map(r=>chip(r.buss)).join(''):siste?chip(siste.buss)+(siste.avvek?'<span class="mut" title="Bussen kjører nå en tur utenfor omløpet">byttet?</span>':''):erIdag&&!g.m?`<span class="mut">${d[0].status}</span>`:'');
+    const op=d.slice(1).map((r,j)=>timerMin(Math.max(0,r.start-d[j].slutt)));
+    const p=fane==='alle'?(partner[d[0].i]||[]).filter(x=>x[2]/x[3]>=.3).slice(0,3):[];
+    return `<details class="sett"><summary><span class="settopp" style="display:flex"><b>${d.length>1?'Omløp ':''}${d.map(r=>r.nr).join(' + ')}</b><span>${linjer.map(lnr).join(' ')}</span><span class="hoyre">${hoyre}</span></span>
+      <span class="olinje" style="display:block">${d.map(r=>`<i style="left:${oPos(r.start)}%;width:${Math.max(2,oPos(r.slutt)-oPos(r.start))}%${r.status==='ferdig'?';opacity:.45':''}">${oPos(r.slutt)-oPos(r.start)>7?r.nr:''}</i>`).join('')}${erIdag?`<u style="left:${oPos(naM)}%"></u>`:''}</span>
+      <span class="settned" style="display:block">${d.map(r=>`${esc(r.fra)}–${esc(r.til)}`).join(' og ')} · ${d.reduce((a,r)=>a+r.k.length,0)} turer · ${timerMin(mi(g))} kjøring${op.length?` · ${op.join(' og ')} opphold`:''}${kommer&&!ulik?`<br>Buss ${esc(visNr(siste.buss))} tar trolig også omløp ${kommer.nr} fra kl. ${esc(kommer.fra)}`:''}</span></summary>
+      ${p.length?`<p class="mut">Samme buss: ${p.map(x=>`${x[0]} omløp ${rad[x[1]].nr} (${x[2]} av ${x[3]} dager)`).join(', ')}</p>`:''}${d.map(r=>`${d.length>1?`<h4>Omløp ${r.nr}</h4>`:''}${turer(r)}`).join('')}</details>`}).join('');
+  const alltid=sett.filter(s=>s.n===s.m).length,akse=[6,9,12,15,18,21,24].map(t=>`<span style="left:${oPos(t*60)}%">${String(t%24).padStart(2,'0')}</span>`).join('');
+  const antDager=O.egne||0,dn=erIdag&&dagNavn(iDag());
+  el.innerHTML=`<div class="kort"><div class="verktoy">${velgDt}<select id="osettsort" aria-label="Rekkefølge">${fane==='sett'?'<option value="fast">Fastest først</option>':''}<option value="bruk">Mest kjøring først</option><option value="start">Første avgang først</option></select>${dn?`<span class="mut">${esc(dn)}</span>`:''}</div>
+    <div class="onokkel"><div><b>${rad.length}</b><span>omløp</span></div><div><b>${sett.length}</b><span>faste sett</span></div><div><b>${alltid}</b><span>sett uten unntak</span></div></div>
+    <p class="mut">${fane==='sett'?`Et sett er omløp som samme buss pleier å kjøre samme dag, for eksempel ett om morgenen og ett om ettermiddagen. Bussen kan være en ny hver dag, men omløpene følges ad. Vises når det har skjedd minst 3 dager og minst halvparten av gangene.${dt==='hverdag'?' På vanlige hverdager byttes bussene oftere mellom omløpene, så færre sett er faste.':''}`:'Alle omløpene hver for seg. Åpne et omløp for å se turene og hvilke omløp samme buss pleier å ha før og etterpå.'} Omløpene er lært fra loggen (${antDager} dager), ikke hentet fra Nobina. Nr. 1 har mest kjøretid.</p>
+    ${html?`<div class="oakse">${akse}</div>${html}`:`<p class="tom">Ingen faste sett for ${DTNAVN[dt]} ennå. Det trengs minst 3 loggede dager.</p>`}</div>`;
+  koble();$('osettsort').value=sort;$('osettsort').onchange=()=>{LS.set('valg-osett-'+fane,$('osettsort').value);visPlanlagteOmlop()}}
 
 function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
   const u=T.ukedag,ukTekst=!u?'':!u.testbar?' Samme ukedag får ekstra vekt når nattetesten viser at det hjelper (krever minst to av samme ukedag).':u.valgt>1?` Samme ukedag teller ${String(u.valgt).replace('.0','')} ganger mer – det ga flest riktige i nattetesten.`:' Ekstra vekt på samme ukedag ga ikke flere riktige i nattetesten, så det brukes ikke.';
@@ -1680,7 +1702,7 @@ async function oppdaterLive(){
   const friskOpp=()=>{for(const k of Object.keys(cache))if(k.includes('/dag/'+iDag())||k.includes('indeks'))delete cache[k];oppdaterLive().then(()=>{const a=aktiv();if(!['live','kart','avganger','avvik','buss'].includes(a))bytt()})};
   $('oppfrisk').addEventListener('click',friskOpp);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.tid&&Date.now()-LIVE.tid>15000)friskOpp()});
-  $('odato').addEventListener('change',visOmlop);for(const id of['ofarge','osort','ozoom'])$(id).addEventListener('change',()=>tegnOmlop(id==='ozoom'));
+  $('ofaner').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LS.set('valg-ofane',b.dataset.o);if(omlopFane()==='dag')tegnOmlop(true);else visPlanlagteOmlop()});$('odato').addEventListener('change',visOmlop);for(const id of['ofarge','osort','ozoom'])$(id).addEventListener('change',()=>tegnOmlop(id==='ozoom'));
   $('ogantt').addEventListener('click',e=>{const r=e.target.closest('.grad[data-nr]');if(!r)return;if(r.dataset.nr===omlopValgt){r.classList.remove('valgt');r.nextElementSibling?.classList.contains('gdetalj')&&r.nextElementSibling.remove();omlopValgt=null}else visOmlopDetalj(r.dataset.nr)});$('speriode').addEventListener('change',visStat);
   $('pperiode').addEventListener('change',visPunkt);$('palle').addEventListener('change',visPunkt);
   $('ldato').addEventListener('change',visLogg);$('llinje').addEventListener('change',visLogg);
