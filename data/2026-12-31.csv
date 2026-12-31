@@ -1,3 +1,4 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
-OST:ServiceJourney:4_260325121471329_601|2026-12-31,1570,2026-12-31,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-31T06:11:11+01:00,2026-12-31T06:44:47+01:00,245,268,68,06:45,nobina,buss
-OST:ServiceJourney:13_260325121470817_601|2026-12-31,1538,2026-12-31,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2026-12-31T06:27:13+01:00,2026-12-31T06:44:47+01:00,379,379,36,06:50,nobina,buss
+OST:ServiceJourney:4_260325121471329_601|2026-12-31,1570,2026-12-31,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-31T06:11:11+01:00,2026-12-31T06:57:00+01:00,219,276,92,06:45,nobina,buss
+OST:ServiceJourney:13_260325121470817_601|2026-12-31,1538,2026-12-31,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2026-12-31T06:27:13+01:00,2026-12-31T07:00:03+01:00,299,398,66,06:50,nobina,buss
+OST:ServiceJourney:138_260325121472090_601|2026-12-31,1597,2026-12-31,138,06:55,Sarpsborg bussterminal,Varteig skole,2026-12-31T06:55:59+01:00,2026-12-31T07:00:03+01:00,108,108,9,07:20,nobina,buss
