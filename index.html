@@ -837,6 +837,22 @@ async function visAvganger(){
   try{avgData=await avgangerFor(l)}catch(e){avgData={hverdag:[],lordag:[],sondag:[]}}
   if(l!==aktivLinje)return;
   await visLinjeLive();visAvgTabell()}
+// Dagens faktiske turer på linjen fra Enturs ruteplan (de lærte tidene kan være feil på dager med egen rute, f.eks. nyttårsaften)
+const PLAN={};
+async function planFor(l,dato){
+  const k=l+'|'+dato,p=PLAN[k];if(p&&Date.now()-p.t<(p.v?36e5:3e5))return p.v;
+  const spor=async(query,variables)=>{const r=await fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:ENTUR_HODE,body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(8000)});const j=await r.json();if(!r.ok||!j.data||j.errors)throw new Error('Entur');return j.data};
+  let v=null;try{const id=(await spor('query($k:String){lines(publicCode:$k){id}}',{k:l})).lines.map(x=>x.id).filter(x=>x.startsWith('OST:'));
+    if(id.length)v=(await spor('query($l:[ID!],$d:[Date]){serviceJourneys(lines:$l,activeDates:$d){id passingTimes{departure{time} destinationDisplay{frontText} quay{name}}}}',{l:id,d:[dato]})).serviceJourneys
+      .filter(j=>j.passingTimes?.length).map(j=>({id:j.id.replace(PREFIX,''),avgang:j.passingTimes[0].departure.time.slice(0,5),fra:j.passingTimes[0].quay?.name||'',til:j.passingTimes[0].destinationDisplay?.frontText||''}))}catch(e){}
+  PLAN[k]={t:Date.now(),v};return v}
+async function dagsplan(l){
+  const t=new Date(),natt=t.getHours()<4,i=new Date(t);i.setDate(i.getDate()-1);
+  const[v,g]=await Promise.all([planFor(l,iDag()),natt?planFor(l,dagStr(i)):null]);if(!v||natt&&!g)return null;
+  // etter midnatt hører turene før kl. 4 til gårsdagens rute
+  const alle=natt?[...g.filter(x=>x.avgang<'04:00'),...v.filter(x=>x.avgang>='04:00')]:v;
+  return alle.map(x=>{let a=null;for(const dt of[dagtypeFor(iDag()),'hverdag','ferie','lordag','sondag'])if(a=avgFinn(avgData,dt,x.id))break;
+    return a?{...a,avgang:x.avgang}:{...x,forgjengere:[],gjetning:null,busser:[],dager_sett:0}})}
 async function visLinjeLive(){
   const l=aktivLinje;if(!l||!avgData)return;
   const ute=LIVE.busser.filter(b=>b.linje===l).map(medInfo).sort((a,b)=>(a.info.avgang||'').localeCompare(b.info.avgang||''));
@@ -848,7 +864,7 @@ async function visLinjeLive(){
   const innL=Object.values(AVVIK_IDAG).filter(a=>a.linje===l&&a.type==='innstilt'),komL=innL.filter(erKommende);
   const avvikChip=innL.length?`<a class="avvikchip" href="#avvik">⚠ ${innL.length} innstilte turer i dag${komL.length?` · neste ${esc(komL[0].avg)}`:''}</a>`:'';
   $('ahode').innerHTML=`<div class="ahode"><div><h2>Linje ${esc(visL(l))}</h2><div class="mut">${opLinje(l)!=='nobina'?esc(opNavn(opLinje(l)))+' · ':''}${NAVN[l]?esc(NAVN[l])+' · ':''}${GRUPPENAVN[gruppe(l)]}</div>${avvikChip}<div>${klokke('l'+l)}</div></div>${stjerne('l',l)}</div>${pk}<h3>Ute nå (${ute.length})</h3>${ute.length?ute.map(b=>bussRad(b)).join(''):'<p class="mut">Ingen busser ute på linjen akkurat nå.</p>'}`;
-  const liste=avgListe(avgData,dagtypeFor(iDag()));
+  const plan=await dagsplan(l);if(l!==aktivLinje||!avgData)return;const liste=plan||avgListe(avgData,dagtypeFor(iDag()));
   const nå=new Date(),nm=nå.getHours()*60+nå.getMinutes(),tilMin=x=>{const m=+x.avgang.slice(0,2)*60+ +x.avgang.slice(3);return m<240&&nm>=240?m+1440:m};
   const tid=LS.get('nestetid','dag'),grense=tid==='dag'?1e4:nm+60*tid;$('nestetid').value=tid;$('nestetid').onchange=()=>{LS.set('nestetid',$('nestetid').value);visNeste=5;visLinjeLive()};
   const kom=liste.filter(x=>{if(!x.avgang)return false;const m=tilMin(x);return m>=nm-3&&m<=grense}).sort((a,b)=>tilMin(a)-tilMin(b)),synlig=kom.slice(0,visNeste),rest=kom.length-synlig.length;
@@ -858,7 +874,7 @@ async function visLinjeLive(){
       <div><div class="hvem"><span class="sent">Innstilt</span></div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">Turen er innstilt i dag${av.reg?` (registrert ${esc(regTekst(av.reg))})`:''}.</div></div>`;
     const g=gjett(x,idag,brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang}}return `<div class="neste"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
     <div><div class="hvem">${g.html}</div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">${g.hvorfor}${av&&av.type==='delvis'?`<br><b class="sent">Delvis innstilt: ${av.n} av ${av.tot} stopp utgår.</b>`:''}</div></div>`}).join('')+(rest>0?`<button class="flere" id="flereneste">Vis ${Math.min(10,rest)} flere avganger (${rest} igjen, siste kl. ${esc(kom[kom.length-1].avgang)})</button>`:'')
-    :`<p class="tom">${liste.length?(tid==='dag'?'Ingen flere avganger i dag.':`Ingen avganger de neste ${tid} timene.`):'Ingen avganger registrert på denne linjen ennå.'}</p>`}
+    :`<p class="tom">${liste.length||plan?(tid==='dag'?`Ingen flere avganger i dag.${plan?.length?' Siste gikk kl. '+esc(plan.reduce((a,x)=>tilMin(x)>tilMin(a)?x:a).avgang)+'.':''}`:`Ingen avganger de neste ${tid} timene.`):'Ingen avganger registrert på denne linjen ennå.'}</p>`}
 function visAvgTabell(){
   if(!avgData)return;const dt=$('adagtype').value,liste=avgListe(avgData,dt);
   $('aantall').textContent=liste.length?`${liste.length} avganger${dt==='ferie'&&!avgData.ferie?.length?' – ingen skoleferiedager er logget ennå, så dette er vanlige hverdager':''}`:'';
@@ -1368,7 +1384,7 @@ function hpNaer(){if(!navigator.geolocation){$('hpforslag').innerHTML='<p class=
     ()=>{$('hpforslag').innerHTML='<p class="mut">Fikk ikke tilgang til posisjonen din.</p>'},{enableHighAccuracy:false,timeout:10000,maximumAge:120000})}
 let visHp=20;const hpTimer=()=>{const t=+LS.get('hptimer',4);return[2,4,8,12].includes(t)?t:4};
 async function hpHent(id){
-  const q=`query($id:String!){stopPlace(id:$id){id name estimatedCalls(numberOfDepartures:200,timeRange:${3600*hpTimer()},includeCancelledTrips:true){aimedDepartureTime expectedDepartureTime realtime cancellation quay{publicCode} destinationDisplay{frontText} serviceJourney{id operator{id} line{publicCode operator{id}}}}}}`;
+  const q=`query($id:String!){stopPlace(id:$id){id name estimatedCalls(numberOfDepartures:500,timeRange:${3600*hpTimer()},includeCancelledTrips:true){aimedDepartureTime expectedDepartureTime realtime cancellation quay{publicCode} destinationDisplay{frontText} serviceJourney{id operator{id} line{publicCode operator{id}}}}}}`;
   const r=await fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:ENTUR_HODE,body:JSON.stringify({query:q,variables:{id}})});
   if(!r.ok)throw new Error('Entur svarte '+r.status);const j=await r.json();if(!j.data||!j.data.stopPlace)throw new Error('Fant ikke holdeplassen');
   return j.data.stopPlace}
