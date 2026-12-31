@@ -879,7 +879,7 @@ async function planFor(l,dato){
   const spor=async(query,variables)=>{const r=await fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:ENTUR_HODE,body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(8000)});const j=await r.json();if(!r.ok||!j.data||j.errors)throw new Error('Entur');return j.data};
   let v=null;try{const id=(await spor('query($k:String){lines(publicCode:$k){id}}',{k:l})).lines.map(x=>x.id).filter(x=>x.startsWith('OST:'));
     if(id.length)v=(await spor('query($l:[ID!],$d:[Date]){serviceJourneys(lines:$l,activeDates:$d){id passingTimes{departure{time} destinationDisplay{frontText} quay{id name}}}}',{l:id,d:[dato]})).serviceJourneys
-      .filter(j=>j.passingTimes?.length).map(j=>({id:j.id.replace(PREFIX,''),avgang:j.passingTimes[0].departure.time.slice(0,5),fra:j.passingTimes[0].quay?.name||'',q:(j.passingTimes[0].quay?.id||'').split(':').pop(),til:j.passingTimes[0].destinationDisplay?.frontText||''}))}catch(e){}
+      .filter(j=>j.passingTimes?.length).map(j=>({id:j.id.replace(PREFIX,''),avgang:j.passingTimes[0].departure.time.slice(0,5),fra:j.passingTimes[0].quay?.name||'',q:(j.passingTimes[0].quay?.id||'').split(':').pop(),dato,til:j.passingTimes[0].destinationDisplay?.frontText||''}))}catch(e){}
   PLAN[k]={t:Date.now(),v};return v}
 async function dagsplan(l){
   const t=new Date(),natt=t.getHours()<4,i=new Date(t);i.setDate(i.getDate()-1);
@@ -887,7 +887,7 @@ async function dagsplan(l){
   // etter midnatt hører turene før kl. 4 til gårsdagens rute
   const alle=natt?[...g.filter(x=>x.avgang<'04:00'),...v.filter(x=>x.avgang>='04:00')]:v;
   return alle.map(x=>{let a=null;for(const dt of[dagtypeFor(iDag()),'hverdag','ferie','lordag','sondag'])if(a=avgFinn(avgData,dt,x.id))break;
-    return a?{...a,avgang:x.avgang,q:x.q}:{...x,forgjengere:[],gjetning:null,busser:[],dager_sett:0}})}
+    return a?{...a,avgang:x.avgang,q:x.q,dato:x.dato}:{...x,forgjengere:[],gjetning:null,busser:[],dager_sett:0}})}
 async function visLinjeLive(){
   const l=aktivLinje;if(!l||!avgData)return;
   const ute=LIVE.busser.filter(b=>b.linje===l).map(medInfo).sort((a,b)=>(a.info.avgang||'').localeCompare(b.info.avgang||''));
@@ -909,7 +909,7 @@ async function visLinjeLive(){
     if(av&&av.type==='innstilt')return `<div class="neste innstilt"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
       <div><div class="hvem"><span class="sent">Innstilt</span></div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">Turen er innstilt i dag${av.reg?` (registrert ${esc(regTekst(av.reg))})`:''}.</div></div>`;
     const g=gjett(x,idag,brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang}}return `<div class="neste"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
-    <div><div class="hvem">${g.html}</div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}${x.q?pleier(x.q,l,tMs(iDag(),tilMin(x))):''}</div><div class="hvorfor">${turKn(x.id,iDag(),x.q)} ${g.hvorfor}${av&&av.type==='delvis'?`<br><b class="sent">Delvis innstilt: ${av.n} av ${av.tot} stopp utgår.</b>`:''}</div></div>`}).join('')+(rest>0?`<button class="flere" id="flereneste">Vis ${Math.min(10,rest)} flere avganger (${rest} igjen, siste kl. ${esc(kom[kom.length-1].avgang)})</button>`:'')
+    <div><div class="hvem">${g.html}</div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}${x.q?pleier(x.q,l,tMs(iDag(),tilMin(x))):''}</div><div class="hvorfor">${turKn(x.id,x.dato||iDag(),x.q)} ${g.hvorfor}${av&&av.type==='delvis'?`<br><b class="sent">Delvis innstilt: ${av.n} av ${av.tot} stopp utgår.</b>`:''}</div></div>`}).join('')+(rest>0?`<button class="flere" id="flereneste">Vis ${Math.min(10,rest)} flere avganger (${rest} igjen, siste kl. ${esc(kom[kom.length-1].avgang)})</button>`:'')
     :`<p class="tom">${liste.length||plan?(tid==='dag'?`Ingen flere avganger i dag.${plan?.length?' Siste gikk kl. '+esc(plan.reduce((a,x)=>tilMin(x)>tilMin(a)?x:a).avgang)+'.':''}`:`Ingen avganger de neste ${tid} timene.`):'Ingen avganger registrert på denne linjen ennå.'}</p>`)}
 function visAvgTabell(){
   if(!avgData)return;const dt=$('adagtype').value,liste=avgListe(avgData,dt);
@@ -1509,7 +1509,7 @@ function hpTegn(){
     if(forv<na-6e4){const m=c.actualDepartureTime?{avg:Date.parse(c.actualDepartureTime),o:c.actualArrivalTime&&c.actualArrivalTime!==c.actualDepartureTime?(Date.parse(c.actualDepartureTime)-Date.parse(c.actualArrivalTime))/1000:null}:turFinn(HP.filer?.[dato]||[],id,dato)?.find(x=>x.q===qid&&Math.abs(x.plan-plan)<6e4)||{};
       return tidlRad({id,dato,l,til,plan:+plan,avg:m.avg,ank:m.ank,o:m.o,inn:c.cancellation,q:qid,kode:c.quay?.publicCode,nr:HP.idag?.[id]?.[1]})}
     if(c.cancellation)return `<div class="neste innstilt"><div class="kl">${kl(plan)}<span class="om">${omTekst(min)}</span></div><div><div class="hvem">${lnr(l)} <span class="sent">Innstilt</span></div><div class="mut">→ ${esc(til)}</div></div></div>`;
-    if(dato>iDag())return `<div class="neste"><div class="kl">${kl(plan)}</div><div><div class="hvem">${lnr(l)} ${esc(til)}${c.quay?.publicCode?` <span class="mut">· plattform ${esc(c.quay.publicCode)}</span>`:''}</div>${pleier(qid,l,+plan)}</div><div class="hvorfor">${turKn(id,dato,qid)}</div></div>`;
+    if(dato>iDag())return `<div class="neste"><div class="kl">${kl(plan)}${!HP.start||dagStr(plan)!==dagStr(new Date(HP.start))?`<span class="om">${dagStr(plan)===forDager(-1)?'i morgen':plan.toLocaleDateString('no-NO',{weekday:'long'})}</span>`:''}</div><div><div class="hvem">${lnr(l)} ${esc(til)}${c.quay?.publicCode?` <span class="mut">· plattform ${esc(c.quay.publicCode)}</span>`:''}</div>${pleier(qid,l,+plan)}</div><div class="hvorfor">${turKn(id,dato,qid)}</div></div>`;
     const g=gjett(x,HP.idag||{},brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang||kl(plan)}}
     return `<div class="neste"><div class="kl">${kl(forv)}<span class="om">${omTekst(min)}</span>${f>=1||f<=-1?`<span class="mut" style="font-size:12px;font-weight:400">rute ${kl(plan)}</span>`:''}</div>
       <div><div class="hvem">${lnr(l)} ${esc(til)}${c.quay?.publicCode?` <span class="mut">· plattform ${esc(c.quay.publicCode)}</span>`:''}${c.realtime?` ${fVis(f)}`:' <span class="mut">(ingen sanntid)</span>'}</div><div>${g.html}</div>${pleier(qid,l,+plan)}</div><div class="hvorfor">${turKn(id,dato,qid)} ${g.hvorfor}</div></div>`});
@@ -1618,10 +1618,11 @@ async function visLinjeDag(l,dato){
     return{id:i,dato,l,utenLinje:true,fra:u[0].navn,til:D[i]?.[5]||u[u.length-1].navn,plan:u[0].plan,avg:u[0].avg,inn:u.every(x=>x.inn),nr:D[i]?.[1],q:u[0].q,slutt:m.length>1?tilHel(forsS(m[m.length-1])):null}}).sort((a,b)=>a.plan-b.plan):[];
   $('neste').innerHTML=!F?'<p class="tom">Stopplistene for denne dagen er ikke lagret.</p>':!r.length?'<p class="tom">Linjen hadde ingen turer denne dagen.</p>':r.slice(0,visDag).map(tidlRad).join('')+(r.length>visDag?`<button class="flere" id="fleredag">Vis ${Math.min(30,r.length-visDag)} flere (${r.length-visDag} igjen)</button>`:'')}
 async function tidligereIDag(gatt,l,idag){
-  if(!gatt.length)return'';const vis=visTidl?gatt.slice(-visTidl):[],dato=iDag(),F=vis.length?await turData(dato,vis.map(x=>+x.avgang.slice(0,2))):[];
+  if(!gatt.length)return'';const vis=visTidl?gatt.slice(-visTidl):[],dato=iDag(),F={};
+  for(const d of new Set(vis.map(x=>x.dato||dato)))F[d]=await turData(d,vis.filter(x=>(x.dato||dato)===d).map(x=>+x.avgang.slice(0,2)));
   const igjen=gatt.length-vis.length;
-  return(igjen?`<button class="flere" id="tidligere">Vis ${vis.length?'flere ':''}tidligere avganger i dag (${igjen})</button>`:'')+vis.map(x=>{const u=turFinn(F,x.id,dato),m=(u||[]).filter(y=>tidF(y)!=null),t=idag[x.id],av=AVVIK_IDAG[x.id];
-    return tidlRad({id:x.id,dato,l,utenLinje:true,fra:x.fra,til:x.til,plan:tMs(dato,tilMinutt(x.avgang)),avg:u?.[0].avg,q:x.q,nr:t?.[1],inn:av?.type==='innstilt',slutt:m.length>1?tilHel(forsS(m[m.length-1])):t&&t[8]!=null?tilHel(t[8]):null})}).join('')}
+  return(igjen?`<button class="flere" id="tidligere">Vis ${vis.length?'flere ':''}tidligere avganger i dag (${igjen})</button>`:'')+vis.map(x=>{const xd=x.dato||dato,u=turFinn(F[xd],x.id,xd),m=(u||[]).filter(y=>tidF(y)!=null),t=idag[x.id],av=AVVIK_IDAG[x.id];
+    return tidlRad({id:x.id,dato:xd,l,utenLinje:true,fra:x.fra,til:x.til,plan:tMs(dato,tilMinutt(x.avgang)),avg:u?.[0].avg,q:x.q,nr:t?.[1],inn:av?.type==='innstilt',slutt:m.length>1?tilHel(forsS(m[m.length-1])):t&&t[8]!=null?tilHel(t[8]):null})}).join('')}
 document.addEventListener('click',e=>{if(e.target.id==='tidligere'){visTidl+=10;visLinjeLive()}if(e.target.id==='fleredag'){visDag+=30;visLinjeLive()}});
 // --- Turene som faktisk går i dag på alle linjene (egne ruter på f.eks. nyttårsaften) ---
 let DAGENS=null,DAGENS_T=0;
