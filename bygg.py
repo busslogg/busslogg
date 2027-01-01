@@ -681,6 +681,42 @@ def bygg_maned(arkiv_tur, alle_turer, dager_avvik, i_dag):
     return {"mnd": [gamle[k] for k in sorted(gamle)]}
 
 
+def bygg_historikk(arkiv_tur, i_dag):
+    """Punktlighet per linje, måned og ukedag så langt tilbake vi har (historikk.py + dagene i data/arkiv/).
+    Rader: [linje, månedsindeks, ukedag 0-6, turer, innstilt, sum forsinkelse i minutter, målte, over 3 min].
+    Helligdager regnes som søndag, og jul- og nyttårsaften som lørdag, siden bussene da følger de rutene."""
+    S, dager = defaultdict(lambda: [0] * 5), defaultdict(set)
+
+    def legg(dato, linje, v):
+        d = date.fromisoformat(dato)
+        u = {"sondag": 6, "lordag": 5}.get(dagtype(dato)[0], d.weekday())
+        dager[dato[:7]].add(dato)
+        x = S[(linje, dato[:7], u)]
+        for i, n in enumerate(v):
+            x[i] += n
+
+    ferdige = set()
+    for p in sorted((DATA / "historikk").glob("????-??.csv")):
+        ferdige.add(p.stem)
+        for r in les_csv(p):
+            if r["linje"] not in UTELATTE_LINJER:
+                legg(r["dato"], r["linje"], [int(r[k]) for k in ("turer", "innstilt", "sum_ank", "n_ank", "n_sent")])
+    for a in arkiv_tur.values():
+        if a["dato"][:7] in ferdige or a["dato"] >= i_dag or a["linje"] in UTELATTE_LINJER:
+            continue
+        m = not a["innstilt"] and a["ank"] is not None and abs(a["ank"]) < 3300
+        legg(a["dato"], a["linje"], [1, int(a["innstilt"]), a["ank"] if m else 0, int(m), int(m and a["ank"] > 180)])
+    if not S:
+        return None
+    mnd = sorted(dager)
+    tot = Counter()
+    for (l, _, _), x in S.items():
+        tot[l] += x[0]
+    return {"mnd": mnd, "dager": [len(dager[m]) for m in mnd],
+            "rader": [[l, mnd.index(m), u, x[0], x[1], round(x[2] / 60), x[3], x[4]]
+                      for (l, m, u), x in sorted(S.items()) if tot[l] >= 30]}
+
+
 def bygg_strekning(i_dag):
     filer = sorted((DATA / "strekning").glob("????-??-??.csv"))[-30:]
     if not filer:
@@ -1340,6 +1376,7 @@ def main():
                       ("strekning", lambda: bygg_strekning(i_dag)),
                       ("stopp", lambda: bygg_stopp(i_dag)),
                       ("pleier", lambda: bygg_pleier(i_dag)),
+                      ("historikk", lambda: bygg_historikk(arkiv_tur, i_dag)),
                       ("maned", lambda: bygg_maned(arkiv_tur, alle_turer, dager_avvik, i_dag))):
         try:
             obj = lag()
