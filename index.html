@@ -282,6 +282,7 @@ th[data-s]{cursor:pointer}th[aria-sort=descending]::after{content:' ↓'}th[aria
 table.kortvis tr{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;padding:12px 0;border-bottom:1px solid var(--line)}table.kortvis tr:last-child{border-bottom:0}
 table.kortvis td:not(.skjul){display:flex;justify-content:space-between;align-items:baseline;gap:8px;border:0;padding:0;text-align:right;min-width:0;white-space:normal}table.kortvis td:not(.skjul)::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left;flex:none}
 table.kortvis td:first-child,table.kortvis td.brei,table.kortvis td[colspan]{grid-column:1/-1}table.kortvis td:first-child,table.kortvis td[colspan]{justify-content:flex-start;text-align:left;font-weight:700}table.kortvis td[colspan]{display:block!important;font-weight:400}table.kortvis td:first-child::before,table.kortvis td[colspan]::before{display:none!important}table.kortvis td.nul{display:none}}
+.mk.antatt b{background:var(--card)!important;color:var(--ink);border:2px dashed var(--f);padding:1px 5px}.mk.antatt i{opacity:.8}.antf{display:inline-block;border:2px dashed var(--mut);border-radius:6px;padding:0 6px;font-weight:600}
 .kildelinje{margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}.kildelinje p{font-size:13px;line-height:1.5;margin:0;color:var(--mut)}.kildelinje a{color:inherit}
 #s-om p{line-height:1.55;max-width:75ch}
 .ofaner{display:flex;gap:4px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
@@ -358,7 +359,7 @@ table.kortvis td:first-child,table.kortvis td.brei,table.kortvis td[colspan]{gri
   <div class="filtre" id="kfilter"></div>
   <div id="kfolg" class="kort" hidden></div>
   <div id="kart"></div>
-  <p class="mut">Posisjonene oppdateres hvert 20. sekund. Trykk på en gruppe for å skjule den, og på en buss for detaljer.</p>
+  <p class="mut">Trykk på en buss for detaljer, og på en gruppe for å skjule den. <span class="antf">Stiplet</span> er antatt: bussen er mellom to turer og sender ikke posisjon, så Busslogg regner ut hvor den trolig er. <span id="antinfo"></span></p>
 </section>
 
 <section id="s-avganger">
@@ -723,7 +724,7 @@ function visGrupper(){if(!LINJER||!LINJER.length)return;const finnes=new Set(LIN
   for(const id of['lgruppe','palle']){const sel=$(id);if(!sel)continue;sel._alle=sel._alle||[...sel.options].map(o=>[o.value,o.text]);const v=sel.value;
     sel.innerHTML=sel._alle.filter(([k])=>!GRUPPENAVN[k]||finnes.has(k)).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');
     sel.value=[...sel.options].some(o=>o.value===v)?v:''}
-  $('kfilter')?.querySelectorAll('button').forEach(b=>b.style.display=finnes.has(b.dataset.g)?'':'none')}
+  $('kfilter')?.querySelectorAll('button[data-g]').forEach(b=>b.style.display=finnes.has(b.dataset.g)?'':'none')}
 function lagTyper(){   // selskapene blir egne «typer» (farge og navn) ved siden av Nobinas røde og grønne busser
   let css='';for(const[k,v]of Object.entries(OPS.selskap)){if(k==='nobina')continue;
     if(!TYPENAVN[k]){TYPER.splice(TYPER.length-2,0,[k,v.navn])}TYPENAVN[k]=v.navn;FARGE[k]=v.farge;
@@ -752,7 +753,7 @@ function pb(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf),out=[
 const td=new TextDecoder();const tekst=b=>td.decode(b);
 const LIVE={busser:[],alle:[],forsinkelse:{},tid:null,tuTid:0};
 // Kjøretøyene hentes fra Enturs kjøretøy-API: alle ØKT-selskaper + tog, ferjer og ekspressbusser i Østfold
-const VQ_F='vehicleId codespace{codespaceId} operator{operatorRef} mode line{publicCode} serviceJourney{id date} location{latitude longitude} bearing delay lastUpdated monitoredCall{stopPointRef}';
+const VQ_F='vehicleId codespace{codespaceId} operator{operatorRef} mode line{publicCode} serviceJourney{id date} location{latitude longitude} bearing delay lastUpdated monitoredCall{stopPointRef order}';
 const BOKS='{minLat:58.95,minLon:10.45,maxLat:59.72,maxLon:11.95}';
 const KODEOMR={VYG:'vytog',SJV:'sj',GOA:'goahead',BFO:'basto',VYX:'vyekspress',VYB:'bus4you',NBU:'flybussen',FLI:'flixbus'};
 const OST_OP={'OST:Operator:254':'nobina','OST:Operator:152':'vybuss','OST:Operator:923':'boreal','OST:Operator:156':'minibuss','OST:Operator:953':'vybussab','OST:Operator:153':'hvalerferga','OST:Operator:155':'byferga','OST:Operator:255':'norled'};
@@ -775,13 +776,16 @@ async function hentLive(){
     if(!isNaN(ts)&&Date.now()/1000-ts>900)continue;
     const nr=kjNr(v.vehicleId,o);
     ut.push({trip,id:trip.startsWith(PREFIX)?trip.slice(PREFIX.length):trip,linje:cs==='OST'?pc:cs+'-'+pc,nr,vid:v.vehicleId,op:o,type:busstype(nr),
-      dato:v.serviceJourney.date||null,lat:v.location.latitude,lon:v.location.longitude,retning:v.bearing,ts,stopp:v.monitoredCall?.stopPointRef||null,delay:v.delay})}
+      dato:v.serviceJourney.date||null,lat:v.location.latitude,lon:v.location.longitude,retning:v.bearing,ts,stopp:v.monitoredCall?.stopPointRef||null,orden:v.monitoredCall?.order,delay:v.delay})}
   if(!LIVE.tuTid){LIVE.tuTid=Date.now();await hentForsinkelser().catch(()=>{})}
   else if(Date.now()-LIVE.tuTid>60000){LIVE.tuTid=Date.now();hentForsinkelser().catch(()=>{})}
   LIVE.raa=ut;LIVE.tid=new Date();filtrerLive();
   return LIVE.busser}
 // Kjøres på nytt når turinfo kommer, så hengende kjøretøy ikke vises i første visning
-function filtrerLive(){const ut=LIVE.raa||[];LIVE.alle=ut.filter(b=>!turFerdig(b));LIVE.hengende=ut.length-LIVE.alle.length;
+// En buss kan ligge inne med både forrige og neste tur: den nyeste meldingen gjelder. Pålogget en tur som ikke går i dag = parkert.
+const erParkert=b=>b.orden===0&&b.op==='nobina'&&DAGENS?.dato===iDag()&&!DAGENS.ider.has(b.id);
+function filtrerLive(){const ny=new Map();for(const b of LIVE.raa||[]){const x=ny.get(b.nr);if(!x||b.ts>x.ts)ny.set(b.nr,b);const q=ANT.siste[b.nr];if(!q||b.ts>=q.ts)ANT.siste[b.nr]=b}
+  const alle=[...ny.values()],ut=alle.filter(b=>!erParkert(b));LIVE.parkert=alle.filter(erParkert);LIVE.alle=ut.filter(b=>!turFerdig(b));LIVE.hengende=ut.length-LIVE.alle.length;
   LIVE.busser=LIVE.alle.filter(b=>opOk(b.op))}
 // Klokkeslett (HH:MM) i dag som unix-sekunder; etter-midnatt-turer og gårsdagens sene turer håndteres
 // Med turens dato fra Entur blir tiden entydig (turer før 04:00 hører til natten etter driftsdøgnet)
@@ -809,7 +813,9 @@ async function hentForsinkelser(){
     if(id&&id.startsWith(PREFIX)){const k=id.slice(PREFIX.length);ut[k]={pr,forste,slutt};
       if(rel===3)innst.push({id:k,linje:k.split('_')[0],hel:true});else if(hopp)innst.push({id:k,linje:k.split('_')[0],hel:false,hopp})}}
   LIVE.forsinkelse=ut;LIVE.innstilt=innst}
-function forsinkelseFor(b){const f=LIVE.forsinkelse[b.id];const d=f?((b.stopp&&f.pr[b.stopp]!=null)?f.pr[b.stopp]:f.forste):null;
+// ikke startet ennå: bussen er på vei til eller venter på første holdeplass
+const venter=b=>{if(b.orden!==0)return false;const t=klSek(TURINFO[b.id]?.avgang,null,b.dato);return !!t&&Date.now()/1000<t};
+function forsinkelseFor(b){if(venter(b))return null;const f=LIVE.forsinkelse[b.id];const d=f?((b.stopp&&f.pr[b.stopp]!=null)?f.pr[b.stopp]:f.forste):null;
   if(d!=null)return Math.round(d/60);return b.delay!=null?Math.round(b.delay/60):null}
 
 // ---------- Turinfo (avgang/til per tur-id) ----------
@@ -889,6 +895,64 @@ async function visLive(){
     const verst=mx[l]>-99?mx[l]:null,navn=[NAVN[l],opLinje(l)!=='nobina'?opNavn(opLinje(l)):''].filter(Boolean).join(' · ');
     return `<details class="lin" data-l="${esc(l)}"${(LINAPNE.get(l)??erFav('l',l))?' open':''}><summary><span class="lnr" style="border-color:${linjeFarge(l)}">${esc(visL(l))}</span><span class="lnavn">${esc(navn||'Linje '+visL(l))}<small>${bl.length} ${bl.length===1?'buss':'busser'}${bl.length>1&&verst!=null&&verst>=3?', verste:':''}</small></span><span>${fVis(verst)}</span></summary>${bl.map(b=>bussRad(b)).join('')}<div class="linfot">${stjerne('l',l)}<a href="#linje-${encodeURIComponent(l)}">Avganger og statistikk for linjen</a></div></details>`}).join('')}
 
+// ---------- Antatt posisjon mellom to turer ----------
+// Når en buss er ferdig med en tur og slutter å sende posisjon, antas den å kjøre korteste vei til starten på neste tur i omløpet.
+// liste: {nr, fra, til (tur-id), e (slutt), s (neste start), A, B, vei, pst, lang}
+const ANT={siste:{},ende:{},rute:{},liste:[],tid:0,av:LS.get('antattav',false)};
+const avstand=(a,b)=>Math.hypot((a.lat-b.lat)*111200,(a.lon-b.lon)*111200*Math.cos(a.lat*Math.PI/180));   // meter
+async function turEnder(ids){
+  const m=[...new Set(ids)].filter(i=>!(i in ANT.ende)&&/^[\w-]+$/.test(i)).slice(0,40);if(!m.length)return;
+  const d=await JP(`{${m.map((id,i)=>`t${i}:serviceJourney(id:"${PREFIX}${id}"){quays{name latitude longitude}}`).join(' ')}}`),p=q=>({navn:q.name,lat:q.latitude,lon:q.longitude});
+  m.forEach((id,i)=>{const q=d['t'+i]?.quays;ANT.ende[id]=q?.length?{fra:p(q[0]),til:p(q[q.length-1])}:null})}
+async function kjorevei(a,b){
+  const k=[a.lat,a.lon,b.lat,b.lon].map(x=>x.toFixed(3)).join();if(k in ANT.rute)return ANT.rute[k];
+  let v={p:[[a.lat,a.lon],[b.lat,b.lon]],sek:avstand(a,b)/9};   // rett strek hvis Entur ikke finner vei
+  try{const c=x=>`{coordinates:{latitude:${x.lat},longitude:${x.lon}}}`,t=(await JP(`{trip(from:${c(a)},to:${c(b)},modes:{directMode:car,transportModes:[]},numTripPatterns:1){tripPatterns{duration legs{pointsOnLink{points}}}}}`)).trip.tripPatterns[0],p=t?.legs.flatMap(l=>polyDekod(l.pointsOnLink?.points||''));if(p?.length>1)v={p,sek:t.duration}}catch(e){}
+  v.l=[0];for(let i=1;i<v.p.length;i++)v.l.push(v.l[i-1]+avstand({lat:v.p[i-1][0],lon:v.p[i-1][1]},{lat:v.p[i][0],lon:v.p[i][1]}));
+  return ANT.rute[k]=v}
+// Regner ut hvilke busser som er mellom to turer. Gir true når listen har endret seg.
+async function regnAntatt(){
+  if(Date.now()-ANT.tid<15000)return false;
+  const O=OMLOP[dagtypeFor(iDag())],dag=dagIDag(),na=Date.now()/1000,ut=[];if(!O||!dag||!LIVE.tid)return false;ANT.tid=Date.now();
+  const t1=id=>klSek(O.turer[id]?.[1]||TURINFO[id]?.avgang,null,iDag()),t2=id=>klSek(O.turer[id]?.[2]||TURINFO[id]?.ank,O.turer[id]?.[1]||TURINFO[id]?.avgang,iDag());
+  for(const nr of new Set([...Object.keys(ANT.siste),...dag.turer.map(t=>t[1])])){
+    if(!nrOk(nr)||(LIVE.parkert||[]).some(p=>p.nr===nr))continue;
+    const l=LIVE.busser.find(b=>b.nr===nr);if(l&&na-l.ts<150)continue;                      // sender selv
+    const q=ANT.siste[nr],lg=turerIDag(nr,dag).slice(-1)[0],cur=q&&(!lg||q.ts*1000>lg.s)?q.id:lg?.id;if(!cur)continue;
+    const foran=q?.id===cur&&q.orden===0;   // var allerede logget på neste tur da signalet ble borte
+    let forrige=foran?null:cur,slutt=foran?q.ts:t2(cur);if(!slutt)continue;if(!foran&&q?.id===cur)slutt+=Math.min(2700,Math.max(0,(forsinkelseFor(q)||0)*60));
+    const kjede=foran?[{id:cur,pst:100}]:bussPrognose(nr,cur)||[];
+    for(let i=0;i<Math.min(3,kjede.length);i++){const n=kjede[i];if(n.annen)break;if(n.innstilt)continue;const st=t1(n.id);if(!st)break;
+      if(st>na-180){if(slutt<=na)ut.push({nr,fra:forrige,til:n.id,e:slutt,s:st,pst:n.pst??100,sist:q&&q.ts>=slutt-300?{lat:q.lat,lon:q.lon,navn:''}:null});break}
+      forrige=n.id;slutt=t2(n.id);if(!slutt||n.pst<60)break}}
+  await turEnder(ut.flatMap(x=>[x.fra,x.til].filter(Boolean)));
+  const liste=[];for(const x of ut){const B=ANT.ende[x.til]?.fra,A0=x.fra&&ANT.ende[x.fra]?.til,A=x.sist&&(!A0||avstand(x.sist,A0)>150)?{...x.sist,navn:A0&&avstand(x.sist,A0)<600?A0.navn:''}:A0;if(!A||!B)continue;
+    x.A=A;x.B=B;x.lang=x.s-x.e>3600;x.vei=avstand(A,B)>350?await kjorevei(A,B):null;if(antPos(x))liste.push(x)}
+  const n=l=>l.map(x=>x.nr+x.til).sort().join(),endret=n(liste)!==n(ANT.liste);ANT.liste=liste;return endret}
+// Hvor bussen trolig er akkurat nå. Ved lange pauser (over en time) vet vi bare noe like etter ankomst og rett før avgang.
+function antPos(x){
+  const na=Date.now()/1000,tur=x.vei?x.vei.sek*1.25+60:0,start=x.lang?x.s-tur-300:Math.max(x.e,Math.min(x.e+120,x.s-tur-60));
+  if(x.lang&&na>x.e+600&&na<start)return null;
+  if(!x.vei)return{...x.B,st:'venter'};
+  const f=Math.max(0,Math.min(1,(na-start)/tur));if(f<=0)return{...x.A,st:'ferdig'};if(f>=1)return{...x.B,st:'venter'};
+  const m=f*x.vei.l[x.vei.l.length-1];let i=1;while(i<x.vei.l.length-1&&x.vei.l[i]<m)i++;const g=(m-x.vei.l[i-1])/Math.max(1,x.vei.l[i]-x.vei.l[i-1]),[a,b]=[x.vei.p[i-1],x.vei.p[i]];
+  return{lat:a[0]+(b[0]-a[0])*g,lon:a[1]+(b[1]-a[1])*g,st:'kjorer'}}
+function antTekst(x,p){const O=OMLOP[dagtypeFor(iDag())]?.turer[x.til]||[],l=O[0]||x.til.split('_')[0],kl=O[1]||TURINFO[x.til]?.avgang||'';
+  const naa=!p||p.st==='ferdig'?`Står trolig ${x.A.navn?'ved '+esc(x.A.navn):'der den sist ble sett'}`:p.st==='venter'?`Venter trolig ved ${esc(x.B.navn)}`:`Kjører trolig tom til ${esc(x.B.navn)}`;
+  return `${naa}. Neste tur: ${lnr(l)} kl. ${esc(kl)}${x.pst<100?` <span class="mut">(${x.pst} % sikkert)</span>`:''}`}
+let antLag=null;const ANTM={};
+function tegnAntatt(){
+  if(!kart)return;if(!antLag)antLag=L.layerGroup().addTo(kart);
+  const med=new Set();
+  for(const x of ANT.av?[]:ANT.liste){const l=x.til.split('_')[0],p=skjulte.has(gruppe(l))?null:antPos(x);if(!p)continue;med.add(x.nr);
+    const t=busstype(x.nr),pop=`<b>${esc(visNr(x.nr))}</b> · ${esc(TYPENAVN[t])}<br><span class="antf">Antatt posisjon</span><br>${antTekst(x,p)}<br><button type="button" class="turkn" data-folg="${esc(x.nr)}">Følg bussen</button>`;
+    let m=ANTM[x.nr];if(m&&m._til!==x.til){antLag.removeLayer(m);m=null}
+    if(!m){m=ANTM[x.nr]=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div class="mk antatt" style="--f:${FARGE[t]}"><b>${esc(visNr(x.nr))}</b><i style="border:1.5px solid ${linjeFarge(l)}">${esc(visL(l))}</i></div>`,iconSize:[0,0]}),zIndexOffset:-200}).bindPopup(pop).addTo(antLag);m._til=x.til}
+    else{m.setLatLng([p.lat,p.lon]);if(!m.isPopupOpen())m.setPopupContent(pop)}}
+  for(const nr of Object.keys(ANTM))if(!med.has(nr)){antLag.removeLayer(ANTM[nr]);delete ANTM[nr]}
+  $('antinfo').textContent=ANT.av?'':med.size?`Nå: ${med.size} ${med.size===1?'buss':'busser'}.`:'Ingen akkurat nå.'}
+setInterval(()=>{if(!document.hidden&&kart&&aktiv()==='kart'){tegnAntatt();if(FOLG&&ANT.liste.some(x=>x.nr===FOLG.nr))tegnFolg()}},3000);
+
 // ---------- Kart ----------
 let kart=null,lag=null,skjulte=new Set(),FOKUS=null;
 function lagKart(){
@@ -897,17 +961,18 @@ function lagKart(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-bidragsytere'}).addTo(kart);
   lag=L.layerGroup().addTo(kart);kart.on('dragstart',()=>{if(FOLG&&!FOLG.fri){FOLG.fri=true;tegnFolg()}});
   $('kfilter').innerHTML=Object.entries(GRUPPENAVN).map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('');
-  $('kfilter').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;skjulte.has(g)?skjulte.delete(g):skjulte.add(g);b.classList.toggle('av');visKart()}));visGrupper()}
+  $('kfilter').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;skjulte.has(g)?skjulte.delete(g):skjulte.add(g);b.classList.toggle('av');visKart()}));
+  {const k=document.createElement('button');k.textContent='Antatte';k.classList.toggle('av',ANT.av);k.onclick=()=>{ANT.av=!ANT.av;LS.set('antattav',ANT.av);k.classList.toggle('av',ANT.av);visKart()};$('kfilter').append(k)}visGrupper()}
 function visKart(){
   if(!kart){lagKart();if(!kart)return}
   setTimeout(()=>kart.invalidateSize(),50);
   lag.clearLayers();
-  for(const b of LIVE.busser){if(skjulte.has(gruppe(b.linje))||b.lat==null)continue;
+  for(const b of LIVE.busser){if(skjulte.has(gruppe(b.linje))||b.lat==null||!ANT.av&&ANT.liste.some(a=>a.nr===b.nr))continue;
     const info=TURINFO[b.id]||{},f=forsinkelseFor(b);
     const ikon=L.divIcon({className:'',html:`<div class="mk"><b style="background:${FARGE[b.type]}">${esc(visNr(b.nr))}</b><i style="border:1.5px solid ${linjeFarge(b.linje)}">${esc(visL(b.linje))}</i></div>`,iconSize:[0,0]});
-    const m=L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(visNr(b.nr))}</b> · ${esc(TYPENAVN[b.type])}<br><a href="#linje-${encodeURIComponent(b.linje)}">${esc(linjeTittel(b.linje))}</a>${info.til?'<br>→ '+esc(info.til):''}<br>Avgang ${esc(info.avgang||'ukjent')} · ${fVis(f)||'forsinkelse ukjent'}${(()=>{const bt=batteri(b.nr);return bt?'<br>'+battVis(bt,true):''})()}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><br><a href="#buss-${encodeURIComponent(b.nr)}">Se historikk for ${esc(b.nr)} →</a><br><button type="button" class="turkn" data-folg="${esc(b.nr)}">Følg bussen</button> ${turKn(b.id,b.dato||iDag())}`).addTo(lag);
+    const m=L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(visNr(b.nr))}</b> · ${esc(TYPENAVN[b.type])}<br><a href="#linje-${encodeURIComponent(b.linje)}">${esc(linjeTittel(b.linje))}</a>${info.til?'<br>→ '+esc(info.til):''}<br>${venter(b)?`<b>På vei til eller venter på start</b> kl. ${esc(info.avgang)}${info.fra?' fra '+esc(info.fra):''}`:`Avgang ${esc(info.avgang||'ukjent')} · ${fVis(f)||'forsinkelse ukjent'}`}${(()=>{const bt=batteri(b.nr);return bt?'<br>'+battVis(bt,true):''})()}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><br><a href="#buss-${encodeURIComponent(b.nr)}">Se historikk for ${esc(b.nr)} →</a><br><button type="button" class="turkn" data-folg="${esc(b.nr)}">Følg bussen</button> ${turKn(b.id,b.dato||iDag())}`).addTo(lag);
     if(FOKUS===b.nr){kart.setView([b.lat,b.lon],15);m.openPopup();FOKUS=null}}
-  tegnFolg()}
+  tegnAntatt();tegnFolg();regnAntatt().then(ny=>{if(ny&&aktiv()==='kart')visKart()}).catch(()=>{})}
 
 // ---------- «Sist oppdatert» ----------
 function oppdatertTekst(filer){
@@ -1079,10 +1144,10 @@ function gjett(x,idag,brukt,spaadd){
   if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen buss er sett i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''} – hvilken buss som settes på et omløp varierer fra dag til dag.`}}
   return{html:'<span class="mut">Ukjent – for lite data</span>',hvorfor:'Gjetningene blir bedre etter noen dager med logging.'}}
 // --- Neste turer for én buss (følger omløpet fremover) ---
-function bussPrognose(nr){
+function bussPrognose(nr,fraId){
   const dt=dagtypeFor(iDag()),O=OMLOP[dt],dag=dagIDag();if(!O||!dag)return null;
   const B=BATT[busstype(nr)],live=LIVE.busser.find(b=>b.nr===nr),turer=turerIDag(nr,dag);
-  let cur=live?.id||(turer.length?turer[turer.length-1].id:null);if(!cur)return null;
+  let cur=fraId||live?.id||(turer.length?turer[turer.length-1].id:null);if(!cur)return null;
   const loggetAv={};for(const t of dag.turer)loggetAv[t[0]]=t[1];
   const inn=new Set((dag.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
   const bt=batteri(nr,dag);let pct=bt?.pct,slutt=O.turer[cur]?.[2]||null,ut=[],steg=0,pmin=100,nmin=99,hopp=0;
@@ -1275,7 +1340,7 @@ async function visBussPrognose(nr){
     ${pr&&pr.length?`<h3 style="margin:10px 0 4px">Neste turer i omløpet${(()=>{const n=omlopNr(dagtypeFor(iDag()),LIVE.busser.find(b=>b.nr===nr)?.id||turerIDag(nr,dag).slice(-1)[0]?.id);return n?` (omløp ${n})`:''})()} – prognose</h3><ol class="prog">${pr.map(p=>p.annen?`<li class="mut">${esc(p.info[1])} linje ${esc(visL(p.info[0]))}: kjøres i dag av <a href="#buss-${encodeURIComponent(p.annen)}">${esc(p.annen)}</a> – kjeden er brutt</li>`:
       `${p.pause?`<li class="mut omp">⏸ pause ${p.pause} min${B?.el?' – trolig lading':''}</li>`:''}<li${p.innstilt?' class="innstilt"':''}><b>${tidsrom(p.info[1],p.info[2])}</b> ${lnr(p.info[0])} ${esc(p.info[3]||'')} → ${esc(p.info[4]||'')} <span class="sikker">${p.pst} %</span>${p.pct!=null?` <span class="mut">${B?.el?'🔋':'⛽'} ca. ${p.pct} % etterpå</span>`:''}${p.innstilt?' <span class="sent">Innstilt</span>':''}</li>`).join('')}</ol>`:''}
     <p class="mut" style="font-size:12px;margin:6px 0 0">${bt?.el?'Batteriet er regnet ut fra hvor lenge bussen har kjørt i dag, temperaturen og antatt lading i pauser på minst 40 minutter – det er ikke målt. ':bt?'Drivstoff er andel av antatt rekkevidde, regnet ut fra kjørt tid i dag. ':''}Turene videre følger omløpet bussen er på (lært fra tidligere dager, også på andre linjer); prosenten er hvor ofte slike gjetninger har stemt.</p></div>`}
-function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);$('bute').innerHTML=live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>'}
+function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);const ant=ANT.liste.find(a=>a.nr===nr),p=ant&&antPos(ant);$('bute').innerHTML=p?`<span class="antf">Antatt</span> ${antTekst(ant,p)} <a href="#kart" data-folg="${esc(nr)}">Følg på kartet</a>`:live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>';regnAntatt().then(ny=>{if(ny)visBussLive()}).catch(()=>{})}
 const MODELL={'rod-kort':'BYD K9UD elbuss, 12 m','rod-lang':'BYD B15 elbuss, 15 m','gronn-kort':'Scania Interlink LD biogass, 12,6 m · 2 aksler · 47 seter','gronn-lang':'Scania Interlink LD biogass, 14,9 m · 3 aksler · 59 seter','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
 const bussNr=()=>{const m=location.hash.match(/^#buss-(.+)$/);try{return m?decodeURIComponent(m[1]):undefined}catch(e){return m?.[1]}};
 async function visBuss(){
@@ -1654,7 +1719,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tur]');if(
   const g=e.target.closest('[data-ga]');if(g){location.hash=g.dataset.ga;return}
   if(e.target.closest('[data-folgstopp]')){FOLG=null;tegnFolg();return}
   if(e.target.closest('[data-folgmidt]')){FOLG.fri=false;tegnFolg();return}
-  const f=e.target.closest('[data-folg]');if(f){FOLG={nr:f.dataset.folg,forste:true};if(location.hash==='#kart'){e.preventDefault();visKart()}}},true);
+  const f=e.target.closest('[data-folg]');if(f){FOLG={nr:f.dataset.folg,forste:true};kart?.closePopup();if(location.hash==='#kart'){e.preventDefault();visKart()}}},true);
 $('turdlg').addEventListener('close',()=>{TUR=null});
 // --- Vanlig forsinkelse på plattformen for linjen, på denne tiden av dagen (web/pleier.json) ---
 let PLEI=null;const hentPlei=async()=>{try{PLEI=await hentJson('web/pleier.json',36e5)}catch(e){}};
@@ -1700,7 +1765,11 @@ let FOLG=null,folgLag=null;
 async function tegnFolg(){
   const el=$('kfolg');if(!kart)return;if(!folgLag)folgLag=L.layerGroup().addTo(kart);
   if(!FOLG){el.hidden=true;folgLag.clearLayers();setTimeout(()=>kart.invalidateSize(),50);return}
-  const G=FOLG,b=LIVE.busser.find(x=>x.nr===G.nr),stopp='<button type="button" class="turkn" data-folgstopp>Slutt å følge</button>';
+  const G=FOLG,ant=ANT.liste.find(x=>x.nr===G.nr),p=ant&&antPos(ant),b=p?null:LIVE.busser.find(x=>x.nr===G.nr),stopp='<button type="button" class="turkn" data-folgstopp>Slutt å følge</button>';
+  if(p){if(el.hidden){el.hidden=false;kart.invalidateSize()}
+    el.innerHTML=`<div>${bussChip(G.nr)} <span class="antf">Antatt</span></div><p style="margin:6px 0 0">${antTekst(ant,p)}</p><div class="knapprad">${G.fri?'<button type="button" class="turkn" data-folgmidt>Midtstill på bussen</button>':''}${stopp}</div>`;
+    if(!G.fri){kart.setView([p.lat,p.lon],G.forste?14:kart.getZoom());G.forste=false}
+    if(G.id!=='a'+ant.til){G.id='a'+ant.til;folgLag.clearLayers();if(ant.vei)L.polyline(ant.vei.p,{color:'#6b7280',weight:4,opacity:.7,dashArray:'6 8'}).addTo(folgLag)}return}
   if(!b){el.innerHTML=`<b>${bussChip(G.nr)}</b> ${LIVE.tid?'er ikke ute på en tur akkurat nå.':'Henter posisjonen …'}<div class="knapprad">${stopp}</div>`;el.hidden=false;folgLag.clearLayers();G.id=null;return}
   if(el.hidden){el.hidden=false;kart.invalidateSize()}
   if(!G.fri){kart.setView([b.lat,b.lon],G.forste?15:kart.getZoom());G.forste=false}
@@ -2206,7 +2275,7 @@ $('oppanel').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbo
 $('oppanel').querySelector('.ophode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   VALGT=new Set(b.dataset.op==='bare-nobina'?['nobina']:[]);lagOpPanel();endreValg()});
 async function oppdaterLive(){
-  try{await hentLive();visFeil('');
+  try{await hentLive();visFeil('');hentDagens().then(filtrerLive).catch(()=>{});
     const mangler=[...new Set((LIVE.raa||[]).filter(b=>opOk(b.op)).map(b=>b.linje))].filter(l=>!AVG[l]);
     if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{});filtrerLive()}
     LIVE.busser.forEach(b=>KJENTE.add(b.nr));
