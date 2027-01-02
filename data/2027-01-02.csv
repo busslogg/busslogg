@@ -1,4 +1,10 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
-OST:ServiceJourney:4_260325121471329_601|2027-01-02,1572,2027-01-02,4,06:10,Fredrikstad stasjon,Kalnes,2027-01-02T06:11:06+01:00,2027-01-02T06:55:31+01:00,310,363,89,06:45,nobina,buss
-OST:ServiceJourney:13_260325121470817_601|2027-01-02,1538,2027-01-02,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2027-01-02T06:26:42+01:00,2027-01-02T06:55:31+01:00,-62,242,58,06:50,nobina,buss
-OST:ServiceJourney:138_260325121472090_601|2027-01-02,1586,2027-01-02,138,06:55,Sarpsborg bussterminal,Varteig skole,2027-01-02T06:55:31+01:00,2027-01-02T06:55:31+01:00,0,0,1,07:20,nobina,buss
+OST:ServiceJourney:2_260325121472484_601|2027-01-02,1542,2027-01-02,2,07:00,Fredrikstad bussterminal,Sarpsborg rv.22,2027-01-02T07:03:30+01:00,2027-01-02T07:10:39+01:00,90,243,15,07:33,nobina,buss
+OST:ServiceJourney:4_260325121471329_601|2027-01-02,1572,2027-01-02,4,06:10,Fredrikstad stasjon,Kalnes,2027-01-02T06:11:06+01:00,2027-01-02T06:58:54+01:00,310,363,96,06:45,nobina,buss
+OST:ServiceJourney:4_260325121471331_603|2027-01-02,1559,2027-01-02,4,07:10,Fredrikstad stasjon,Kalnes,2027-01-02T07:10:39+01:00,2027-01-02T07:10:39+01:00,420,420,1,07:45,nobina,buss
+OST:ServiceJourney:12_260325121473007_602|2027-01-02,1572,2027-01-02,12,07:00,Sykehuset Østfold Kalnes,S.borg-Sandbakken,2027-01-02T07:01:27+01:00,2027-01-02T07:10:39+01:00,40,85,19,07:32,nobina,buss
+OST:ServiceJourney:12_260325121472908_601|2027-01-02,1596,2027-01-02,12,07:05,Rokkeveien snuplass,Sarpsborg-Kalnes,2027-01-02T07:03:30+01:00,2027-01-02T07:10:39+01:00,38,59,15,07:40,nobina,buss
+OST:ServiceJourney:13_260325121470817_601|2027-01-02,1538,2027-01-02,13,06:25,Blessom snuplass,Sarpsborg-Kalnes,2027-01-02T06:26:42+01:00,2027-01-02T06:58:54+01:00,-62,242,65,06:50,nobina,buss
+OST:ServiceJourney:13_260325121470818_602|2027-01-02,1538,2027-01-02,13,06:55,Sykehuset Østfold Kalnes,Sarpsborg-Blessom,2027-01-02T06:59:24+01:00,2027-01-02T07:10:39+01:00,0,169,23,07:18,nobina,buss
+OST:ServiceJourney:137_260325121476260_601|2027-01-02,1539,2027-01-02,137,07:10,Sarpsborg bussterminal,Hannestad-Opstad,2027-01-02T07:10:39+01:00,2027-01-02T07:10:39+01:00,60,60,1,07:48,nobina,buss
+OST:ServiceJourney:138_260325121472090_601|2027-01-02,1586,2027-01-02,138,06:55,Sarpsborg bussterminal,Varteig skole,2027-01-02T06:55:31+01:00,2027-01-02T07:10:39+01:00,0,102,31,07:20,nobina,buss
